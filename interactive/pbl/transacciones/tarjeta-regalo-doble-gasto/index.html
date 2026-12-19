@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una tarjeta de regalo gastada dos veces</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* S1.2, casos reales (ACIDRain, Warszawski y Bailis, 2017): una tarjeta de regalo con $50.000 y dos compras
+   simultáneas de $40.000. Si cada compra lee el saldo, valida en Java y escribe el resultado, las dos pasan.
+   Con un UPDATE condicional (… AND saldo >= 40000) la validación y el descuento son una sola sentencia: la base
+   bloquea la fila, la segunda compra espera, vuelve a evaluar la condición y no actualiza nada.
+   Escena libre DK.canvas. Solo DATOS. */
+(function () {
+  var MODES = ['Leer, validar en Java y escribir', 'UPDATE condicional en una sentencia'];
+  var items = [
+    { id: 'a', type: 'node', icon: 'user', x: 90, y: 70, size: 44, label: 'Compra A', sub: '$40.000' },
+    { id: 'b', type: 'node', icon: 'user', x: 90, y: 220, size: 44, label: 'Compra B', sub: '$40.000' },
+    { id: 'srv', type: 'node', icon: 'gear', x: 400, y: 145, size: 48, label: 'Servicio de pagos', sub: 'Java' },
+    { id: 'db', type: 'node', icon: 'database', x: 720, y: 60, size: 46, label: 'Base de datos' },
+    { id: 'saldo', type: 'tag', x: 720, y: 140, w: 210, text: 'saldo tarjeta: $50.000' },
+    { id: 'ped', type: 'tag', x: 720, y: 196, w: 210, text: 'compras pagadas: 0' },
+    { id: 'lock', type: 'node', icon: 'lock', x: 860, y: 140, size: 30, hidden: true },
+  ];
+
+  function build(o) {
+    var cond = (o.modo || 0) === 1, s = [];
+    s.push({ phase: 0, title: 'Dos compras en el mismo instante', focus: ['a', 'b', 'saldo'],
+      links: [{ from: 'a', to: 'srv', kind: 'data', label: 'pagar 40.000', curve: -12 }, { from: 'b', to: 'srv', kind: 'data', label: 'pagar 40.000', curve: 12 }],
+      caption: 'La tarjeta tiene $50.000. Dos pestañas del navegador (o un atacante) envían a la vez dos compras de $40.000. Solo una debería pasar.' });
+    if (!cond) {
+      s.push({ phase: 1, title: 'Las dos leen el saldo', focus: ['srv', 'saldo'], badge: { srv: { text: 'A lee 50.000 · B lee 50.000', tone: 'warn' } },
+        links: [{ from: 'saldo', to: 'srv', kind: 'ack', label: 'SELECT saldo', curve: -14 }],
+        caption: 'Cada compra ejecuta SELECT saldo FROM tarjeta WHERE id = ?. Ninguna ha descontado todavía, así que las dos leen $50.000.' });
+      s.push({ phase: 1, title: 'Las dos validan en Java', focus: ['srv'], badge: { srv: { text: '50.000 >= 40.000: aprobada (x2)', tone: 'warn' } },
+        caption: 'El if (saldo >= monto) se cumple en las dos, porque cada una validó con un dato que ya no es cierto. Validar en Java no protege si el dato cambia entre la lectura y la escritura.' });
+      s.push({ phase: 2, title: '$80.000 en productos con $50.000', focus: ['saldo', 'ped'], state: { saldo: 'err', ped: 'err' },
+        text: { saldo: 'saldo tarjeta: $10.000', ped: 'compras pagadas: 2' },
+        links: [{ from: 'srv', to: 'saldo', kind: 'err', label: 'UPDATE saldo = 10000 (x2)', curve: -14 }],
+        caption: 'Las dos escriben el saldo que calcularon en Java: 50.000 − 40.000 = 10.000. La segunda escritura borra la primera (actualización perdida). Resultado: dos compras pagadas y la tarjeta aún dice $10.000.' });
+    } else {
+      s.push({ phase: 1, title: 'A valida y descuenta en una sola sentencia', focus: ['srv', 'saldo', 'lock'], show: ['lock'], state: { saldo: 'ok' },
+        text: { saldo: 'saldo tarjeta: $10.000' }, badge: { srv: { text: 'A: 1 fila actualizada', tone: 'ok' } },
+        links: [{ from: 'srv', to: 'saldo', kind: 'data', label: 'UPDATE … WHERE saldo >= 40000', curve: -14 }],
+        caption: 'UPDATE tarjeta SET saldo = saldo - 40000 WHERE id = ? AND saldo >= 40000. La base evalúa la condición y descuenta en la misma operación, y bloquea la fila hasta el COMMIT de A.' });
+      s.push({ phase: 1, title: 'B espera el bloqueo y vuelve a evaluar', focus: ['b', 'lock', 'saldo'], state: { b: 'warn' },
+        badge: { srv: { text: 'B: esperando la fila…', tone: 'warn' } },
+        caption: 'B ejecutó el mismo UPDATE, pero la fila está bloqueada por A. Cuando A confirma, la base vuelve a evaluar la condición de B con el saldo nuevo: 10.000 >= 40.000 es falso.' });
+      s.push({ phase: 2, title: 'Una compra pagada, la otra rechazada', focus: ['saldo', 'ped', 'b'], hide: ['lock'], state: { saldo: 'ok', ped: 'ok', b: 'err' },
+        text: { saldo: 'saldo tarjeta: $10.000', ped: 'compras pagadas: 1' }, badge: { srv: { text: 'B: 0 filas → saldo insuficiente', tone: 'err' } },
+        links: [{ from: 'srv', to: 'b', kind: 'err', label: 'rechazada', curve: 12 }],
+        caption: 'B actualizó 0 filas y el servicio lo interpreta como saldo insuficiente. La regla «no gastar más del saldo» la hace cumplir la base, no un if en Java.' });
+    }
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Dos compras simultáneas de 40.000 con una tarjeta de regalo de 50.000, validando en Java o con un UPDATE condicional',
+    phases: ['Llegan', 'Validan', 'Resultado'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 900, height: 290, trail: 'step', items: items }); },
+    toggles: [{ key: 'modo', type: 'select', label: 'Modo', options: MODES, value: 0, restart: 'first' }],
+    build: build,
+    intro: { kicker: 'CASO REAL · ACIDRAIN', title: 'Una tarjeta de regalo gastada dos veces',
+      text: 'Recorre las dos compras validando en Java y luego con el UPDATE condicional. Fíjate en cuántas compras quedan pagadas.' },
+  });
+})();
+</script>
+</body>
+</html>

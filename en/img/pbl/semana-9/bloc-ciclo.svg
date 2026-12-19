@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" width="100%" role="img" aria-labelledby="bloc-ciclo-ttl bloc-ciclo-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="bloc-ciclo-ttl">Entra un evento, sale un estado</title>
+  <desc id="bloc-ciclo-dsc">A la izquierda, la pantalla Mis tarjetas. Una flecha violeta lleva el evento ActiveCardSelected 2002 hasta CardsBloc; una flecha verde devuelve el estado nuevo, CardsState con la tarjeta 2002 activa, a la pantalla.</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; --code:#1F2430; --code-head:#2A3040; --code-ink:#D5DAE5; --code-dim:#8A93A8; }
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{fill:var(--ink);font-size:15px;font-weight:700;}
+      .nb{fill:var(--ink-2);font-size:13px;}
+      .lbl{fill:var(--ink-3);font-size:12px;font-weight:600;}
+      .foot{fill:var(--ink-3);font-size:12.5px;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .surf{fill:var(--surface);stroke:var(--line);stroke-width:1.5;}
+      .code{fill:var(--code);} .codeh{fill:var(--code-head);} .ci{fill:var(--code-ink);} .cd{fill:var(--code-dim);}
+      .link{fill:none;stroke-width:2;}
+      .dash{stroke-dasharray:6 5;}
+      .card{stroke-width:1.5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .chip{fill:#FFFFFF;font-size:12px;font-weight:700;}
+      .phone{fill:var(--ink);} .screen{fill:#FFFFFF;} .sk{fill:#E6E9F0;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);} .hl-indigo{fill:var(--indigo-t);fill-opacity:.28;}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);} .hl-teal{fill:var(--teal-t);fill-opacity:.28;}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);} .hl-amber{fill:var(--amber-t);fill-opacity:.28;}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);} .hl-rose{fill:var(--rose-t);fill-opacity:.28;}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);} .hl-violet{fill:var(--violet-t);fill-opacity:.28;}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);} .hl-green{fill:var(--green-t);fill-opacity:.28;}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);} .hl-slate{fill:var(--slate-t);fill-opacity:.28;}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker><marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker><marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker><marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker><marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker><marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="960" height="470" rx="16" style="fill:var(--bg)"/>
+  <text x="48" y="56" class="title" text-anchor="start">Entra un evento, sale un estado</text>
+  <text x="48" y="82" class="sub" text-anchor="start" data-fit="864">La vista solo avisa qué pasó y dibuja lo que recibe. Decidir qué cambia es trabajo del Bloc.</text>
+  <rect x="56" y="116" width="220" height="316" rx="26" class="phone"/>
+  <rect x="64" y="124" width="204" height="300" rx="20" class="screen"/>
+  <path d="M64,144 A20,20 0 0 1 84,124 H248 A20,20 0 0 1 268,144 V172 H64 Z" fill="#CDEBD7"/>
+  <text x="78" y="154" font-size="13.5" font-weight="600" fill="#161A26">Mis tarjetas</text>
+  <rect x="76" y="186" width="180" height="34" rx="8" fill="#F4F5F8"/><text x="88" y="203" dy="0.35em" font-size="12.5" fill="#161A26">Tarjeta 1001 · Ana</text>
+  <rect x="76" y="228" width="180" height="34" rx="8" fill="#E3F4E9" stroke="#00843D" stroke-width="1.5"/><text x="88" y="245" dy="0.35em" font-size="12.5" fill="#161A26">Tarjeta 2002 · Luis</text>
+  <circle cx="238" cy="245" r="6" fill="#00843D"/>
+  <rect x="76" y="270" width="180" height="34" rx="8" fill="#F4F5F8"/><text x="88" y="287" dy="0.35em" font-size="12.5" fill="#161A26">Tarjeta 3003 · Sofía</text>
+  <text x="166" y="452" class="lbl" text-anchor="middle">La vista</text>
+  <rect x="616" y="196" width="296" height="156" rx="12" class="hero n-indigo"/>
+  <text x="632" y="224" class="nt" text-anchor="start" data-fit="264">CardsBloc</text>
+  <text x="896" y="224" class="lbl t-indigo" text-anchor="end">BLOC</text>
+  <text x="632" y="248" class="nb" text-anchor="start" data-fit="264">Recibe el evento,</text>
+  <text x="632" y="268" class="nb" text-anchor="start" data-fit="264">decide el estado nuevo</text>
+  <text x="632" y="288" class="nb" text-anchor="start" data-fit="264">y lo emite.</text>
+  <path d="M290,206 H600" class="link s-violet a-violet"/>
+  <circle cx="330" cy="178" r="13" class="t-violet"/><text x="330" y="178" dy="0.35em" text-anchor="middle" class="chip">1</text>
+  <text x="352" y="183" class="nb" text-anchor="start" data-fit="250">Toca Luis: la vista envía un evento</text>
+  <text x="352" y="230" class="nb mono t-violet" text-anchor="start" data-fit="250">ActiveCardSelected('2002')</text>
+  <path d="M600,330 H290" class="link s-green a-green"/>
+  <circle cx="330" cy="302" r="13" class="t-green"/><text x="330" y="302" dy="0.35em" text-anchor="middle" class="chip">2</text>
+  <text x="352" y="307" class="nb" text-anchor="start" data-fit="250">El Bloc emite un estado nuevo</text>
+  <text x="352" y="354" class="nb mono t-green" text-anchor="start" data-fit="250">CardsState(activa: '2002')</text>
+  <text x="616" y="390" class="foot" text-anchor="start">La vista no cambia nada por su cuenta:</text>
+  <text x="616" y="410" class="foot" text-anchor="start" data-fit="296">si la pantalla debe verse distinta, llegó otro estado.</text>
+</svg>

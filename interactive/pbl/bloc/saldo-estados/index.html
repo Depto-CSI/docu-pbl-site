@@ -1,0 +1,173 @@
+<!doctype html>
+<!-- Un evento, varios estados: saldo de la tarjeta con BalanceBloc (F2, S9.2). Hecha con la plantilla piece-phone; solo datos. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saldo con BalanceBloc</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-tree.js"></script>
+<script src="../../../_shared/dk-phone.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Un evento, varios estados: BalanceRequested produce loading y luego success, empty o failure. Solo DATOS. */
+(function () {
+  var BLOC = [
+    'Future<void> _onBalanceRequested(',                          // 1
+    '    BalanceRequested event, Emitter<BalanceState> emit) async {', // 2
+    '  emit(state.copyWith(',                                     // 3
+    '    status: BalanceStatus.loading,',                         // 4
+    '    clearError: true,',                                      // 5
+    '  ));',                                                      // 6
+    '  await Future.delayed(const Duration(seconds: 1));',        // 7
+    '  if (simulateFailure) {',                                   // 8
+    '    emit(state.copyWith(',                                   // 9
+    '      status: BalanceStatus.failure,',                       // 10
+    "      errorMessage: 'No se pudo consultar el saldo.',",      // 11
+    '    ));',                                                    // 12
+    '    return;',                                                // 13
+    '  }',                                                        // 14
+    '  final balance = _balances[event.cardNumber] ?? 0;',        // 15
+    '  final trips = _trips[event.cardNumber] ?? const [];',      // 16
+    '  final status =',                                           // 17
+    '      trips.isEmpty ? BalanceStatus.empty : BalanceStatus.success;', // 18
+    '  emit(state.copyWith(status: status, balance: balance, trips: trips));', // 19
+    '}',                                                          // 20
+  ].join('\n');
+  var SCREEN = [
+    'void initState() {',                                         // 1
+    '  super.initState();',                                       // 2
+    '  _request();',                                              // 3
+    '}',                                                          // 4
+    '',                                                           // 5
+    'void _request() {',                                          // 6
+    '  final number = context.read<CardsBloc>().state.activeNumber;', // 7
+    '  context.read<BalanceBloc>().add(BalanceRequested(number));', // 8
+    '}',                                                          // 9
+    '',                                                           // 10
+    'BlocBuilder<BalanceBloc, BalanceState>(',                    // 11
+    '  builder: (context, state) {',                              // 12
+    '    if (state.status == BalanceStatus.initial ||',           // 13
+    '        (state.status == BalanceStatus.loading &&',          // 14
+    '            state.trips.isEmpty)) {',                        // 15
+    '      return const BalanceSkeleton();',                      // 16
+    '    }',                                                      // 17
+    '    if (state.status == BalanceStatus.failure) {',           // 18
+    '      return ... mensaje y botón Reintentar ...;',           // 19
+    '    }',                                                      // 20
+    '    return ... saldo, y los viajes o el aviso de vacío ...;', // 21
+    '  },',                                                       // 22
+    ')',                                                          // 23
+  ].join('\n');
+
+  var TRIPS = [{ s: 'Universidades', t: 'Hoy, 7:12' }, { s: 'Chiminangos', t: 'Ayer, 18:40' }];
+  var CASES = ['Ana · 1001', 'Sofía · 3003', 'Error simulado'];
+  var BASE = { status: 'initial', balance: 0, trips: [], errorMessage: null };
+  function st(o) { var r = {}; for (var k in BASE) r[k] = BASE[k]; for (var j in o) r[j] = o[j]; return r; }
+
+  function build(opts) {
+    var k = opts.caso || 0;
+    var num = k === 1 ? '3003' : '1001';
+    var steps = [
+      { phase: 0, title: 'La pantalla se abre', file: 'balance_screen.dart', code: [1, 2, 3, 6, 7, 8], msgs: [], dwell: 4600, stage: 0,
+        state: st({}), tree: 'build',
+        caption: "initState llama a _request, que lee la tarjeta activa del CardsBloc y envía BalanceRequested('" + num + "'). Un solo evento." },
+      { phase: 0, title: 'Primer estado: loading', file: 'balance_bloc.dart', code: [3, 4, 5, 6], msgs: [], dwell: 4600, stage: 1, tree: 'build',
+        state: st({ status: 'loading' }), changed: ['status'],
+        caption: 'Lo primero que hace el manejador es emitir loading. BlocBuilder lo dibuja enseguida: el skeleton le dice al usuario que su pedido va en camino.' },
+      { phase: 0, title: 'El manejador espera', file: 'balance_bloc.dart', code: [7], msgs: [], dwell: 4200, stage: 2,
+        state: st({ status: 'loading' }),
+        caption: 'await Future.delayed simula la espera de la red. Mientras tanto la pantalla no hace nada: sigue dibujando el último estado, loading.' },
+    ];
+    if (k === 2) {
+      steps.push(
+        { phase: 0, title: 'Segundo estado: failure', file: 'balance_bloc.dart', code: [8, 9, 10, 11, 12, 13], msgs: [], dwell: 5200, stage: 5, tree: 'build',
+          state: st({ status: 'failure', errorMessage: 'No se pudo consultar el saldo.' }), changed: ['status', 'errorMessage'],
+          caption: 'Con simulateFailure en true, el manejador emite failure con un mensaje. El mismo BlocBuilder dibuja el error y el botón Reintentar.' },
+        { phase: 1, title: 'Reintentar: el error se borra', file: 'balance_bloc.dart', code: [3, 4, 5, 6], msgs: [], dwell: 5600, tap: 'retry', stage: 1, tree: 'build',
+          state: st({ status: 'loading', errorMessage: null }), changed: ['status', 'errorMessage'],
+          caption: 'Reintentar envía otra vez BalanceRequested. El manejador emite loading con clearError: true, y errorMessage vuelve a null. Sin clearError, el mensaje viejo seguiría ahí.' });
+    } else if (k === 1) {
+      steps.push(
+        { phase: 0, title: 'Segundo estado: empty', file: 'balance_bloc.dart', code: [15, 16, 17, 18, 19], msgs: [], dwell: 5200, stage: 5, tree: 'build',
+          state: st({ status: 'empty', balance: 0 }), changed: ['status'],
+          caption: 'Sofía no tiene viajes: el manejador emite empty. No es un error, es un caso que la pantalla debe dibujar con un aviso propio.' });
+    } else {
+      steps.push(
+        { phase: 0, title: 'Segundo estado: success', file: 'balance_bloc.dart', code: [15, 16, 17, 18, 19], msgs: [], dwell: 5200, stage: 5, tree: 'build',
+          state: st({ status: 'success', balance: 5000, trips: TRIPS }), changed: ['status', 'balance', 'trips'],
+          caption: 'Llegaron los datos: el manejador emite success con el saldo y los viajes. Un evento produjo dos estados, y el mismo BlocBuilder dibujó los dos.' },
+        { phase: 1, title: 'Recargar sin perder los datos', file: 'balance_bloc.dart', code: [3, 4, 5, 6], msgs: [], dwell: 5600, tap: 'refresh', stage: 1, tree: 'build',
+          state: st({ status: 'loading', balance: 5000, trips: TRIPS }), changed: ['status'],
+          caption: 'El botón de recargar envía otro BalanceRequested. copyWith solo cambia el status: el saldo y los viajes siguen en el estado, y la pantalla los muestra bajo una barra de progreso en vez del skeleton.' });
+    }
+    return steps;
+  }
+
+  function money(v) { return '$' + String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+  DK.player({
+    mount: document.getElementById('app'),
+    ariaLabel: 'Simulación de la pantalla de saldo: el evento BalanceRequested produce loading y después success, empty o failure',
+    phases: ['Un evento, varios estados', 'Otra vez'],
+    wide: true,
+    toggles: [{ key: 'caso', type: 'select', label: 'Tarjeta', options: CASES, value: 0, restart: 'first' }],
+    code: { files: [{ name: 'balance_bloc.dart', text: BLOC }, { name: 'balance_screen.dart', text: SCREEN }] },
+    scene: function (svg, stage, api) {
+      return DK.phone({
+        stage: stage, api: api,
+        title: 'Saldo', height: 214,
+        className: 'BalanceState',
+        init: BASE,
+        fields: [
+          { key: 'status', type: 'BalanceStatus' },
+          { key: 'balance', type: 'int' },
+          { key: 'trips', type: 'List<Trip>', show: function (v) { return v.length + (v.length === 1 ? ' viaje' : ' viajes'); } },
+          { key: 'errorMessage', type: 'String?', show: function (v) { return v === null ? 'null' : "'" + v + "'"; } },
+        ],
+        panels: ['state'],
+        pipeline: ['add(evento)', 'emit(loading)', 'await', 'emit(resultado)', 'builder()', 'Pantalla'],
+        introNote: 'Un solo evento recorre este camino y deja dos estados en la pantalla.',
+        tree: [
+          { id: 'prov', label: 'BlocProvider', sub: 'BalanceBloc', d: 0 },
+          { id: 'screen', label: 'BalanceScreen', d: 1 },
+          { id: 'bb', label: 'BlocBuilder', d: 2, state: true },
+          { id: 'view', label: 'Column', sub: function (s) { return s.status; }, d: 3 },
+        ],
+        view: function (s) {
+          var refresh = '<div class="pf-row" style="margin:0 0 4px"><span class="pf-label">Tarjeta activa</span><button class="pf-chip" data-act="refresh">' + DK.phone.icon('refresh') + '</button></div>';
+          if (s.status === 'initial' || (s.status === 'loading' && !s.trips.length)) {
+            return refresh + '<div class="pf-empty"><span class="pf-spin"></span><br>Cargando saldo</div>';
+          }
+          if (s.status === 'failure') {
+            return refresh + '<div class="pf-error"><b>Algo salió mal</b>' + DK.phone.esc(s.errorMessage || '') +
+              '<br><button class="pf-btn" data-act="retry">Reintentar</button></div>';
+          }
+          var out = refresh;
+          if (s.status === 'loading') out += '<div class="pf-empty"><span class="pf-spin"></span></div>';
+          out += '<p class="pf-label">Saldo disponible</p><p class="pf-big" style="font-size:28px;margin:2px 0 8px">' + money(s.balance) + '</p>';
+          if (s.status === 'empty') return out + '<div class="pf-empty">Esta tarjeta todavía no tiene viajes.</div>';
+          return out + s.trips.map(function (t) {
+            return '<div class="pf-tile"><span class="av">M</span><span class="tx"><b>' + DK.phone.esc(t.s) + '</b><small>' + t.t + '</small></span><span class="pf-chip">-$3.500</span></div>';
+          }).join('');
+        },
+      });
+    },
+    build: build,
+    intro: {
+      kicker: 'Un evento, varios estados',
+      title: 'El saldo de la tarjeta activa',
+      text: 'Elige una tarjeta y sigue el evento BalanceRequested: el Bloc emite loading, espera y emite el resultado. Con Sofía sale el caso vacío; con el error simulado, el botón Reintentar.'
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El patrón DAO en la tienda del campus — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, server, coin, flag, lock, bolt, cross, check,
+  big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+const fig = (semana, name, alt) => `<img src="../../img/pbl/${semana}/${name}.svg" alt="${alt}" style="width:100%;max-height:540px;object-fit:contain">`;
+
+// pieza interactiva de la lectura, escalada al escenario de 1216 x 560
+const pieza = (name, title, h = 650) => `<div style="width:1216px;height:560px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 2px #CECFD4">
+  <iframe src="../../interactive/pbl/dao/${name}/index.html?theme=light" title="${title}" loading="lazy"
+    style="width:${Math.round(1216 / 0.86)}px;height:${Math.round(h)}px;border:0;transform:scale(.86);transform-origin:0 0;background:#fff"></iframe></div>`;
+
+const slides = [
+
+  icesi.titleSlideA('El patrón DAO en la tienda del campus', 'Transacciones como lógica de negocio <span class="slide-footer-tag">Semana 5 · Sesión 2</span>'),
+
+  statement('ClienteCrud ya era<br><em>casi</em> un DAO.', P.blue, 'Escondía el SQL detrás de métodos con nombre. Le faltaba el contrato.'),
+
+  statement('Decidir y guardar<br>son <em>dos</em> cosas.', P.purple, 'Las reglas de negocio deciden. La persistencia guarda y lee.'),
+
+  vis('Del main que lo hace todo a las capas', fig('semana-5', 'antes-despues', 'Las líneas de TiendaApp.main mezclan consola, reglas y SQL; a la derecha, las mismas responsabilidades en capas'), { html: true }),
+
+  vis('Lo que cuesta mezclarlas', tiles([
+    ['Probar una regla', 'Para probar «máximo 3 por cliente» hay que levantar PostgreSQL.', P.orange],
+    ['Cambiar una tabla', 'Hay que revisar todo el programa: el SQL está en cualquier parte.', P.purple],
+    ['Leer una regla', 'Queda atrapada entre dos sentencias SQL.', P.blue],
+  ], 3), { html: true }),
+
+  vis('Un DAO encapsula el acceso a los datos', tiles([
+    ['El SQL', 'Las sentencias de una entidad viven en un solo lugar.', P.blue],
+    ['La conexión', 'El DAO pide y cierra sus conexiones.', P.purple],
+    ['Filas a objetos', 'El resto del programa pide <code>buscar(7)</code> y recibe un <code>Producto</code>, nunca una tabla.', P.green],
+  ], 3), { html: true }),
+
+  vis('Las piezas del DAO', fig('semana-5', 'piezas-dao', 'VentaService usa la interfaz ProductoDao; ProductoDaoJdbc y ProductoDaoMemoria la implementan; Main crea las piezas'), { html: true }),
+
+  vis('Cinco piezas, cinco responsabilidades', tiles([
+    ['Entidad', '<code>Producto</code>, <code>Pedido</code>. Sus datos y sus invariantes.', P.blue],
+    ['Contrato', '<code>ProductoDao</code>. Qué se puede pedir, no cómo.', P.purple],
+    ['Implementación', '<code>ProductoDaoJdbc</code>. El SQL y el <code>DataSource</code>.', P.green],
+    ['Cliente', '<code>VentaService</code>. Las reglas de negocio.', P.orange],
+    ['Composición', '<code>Main</code>. El único lugar que elige la implementación.', P.blue],
+  ], 3), { html: true }),
+
+  statement('Las dependencias apuntan<br>al <em>contrato</em>.', P.green, 'El servicio usa la interfaz. Nadie fuera de dao/jdbc conoce el SQL.'),
+
+  two('Un contrato en objetos del dominio', codeSteps(`
+public interface ProductoDao {
+
+    Optional<Producto> buscar(long id);
+
+    List<Producto> listar();
+
+    void guardar(Producto producto);
+
+    void actualizar(Producto producto);
+}`, '1|3|5|7-9'), notes([
+    ['Una interfaz', 'Dice qué se puede pedir. No dice con qué tecnología.'],
+    ['Optional', 'El producto puede no existir, y el tipo lo dice.'],
+    ['Tipos del dominio', 'Listas de <code>Producto</code>, no un <code>ResultSet</code>.'],
+    ['Sin SQLException', 'Las fallas salen como <code>DataAccessException</code>, no verificada.'],
+  ])),
+
+  vis('Un contrato, varias implementaciones', pieza('toma-y-enchufe', 'El DAO como toma y enchufe: un contrato y tres implementaciones', 660), { html: true }),
+
+  vis('Un buen contrato habla en objetos del dominio', tiles([
+    ['Encaja con todo', '<code>Optional&lt;Producto&gt; buscar(long id)</code> sirve con JDBC, con un mapa y con un archivo.', P.green],
+    ['Solo encaja con JDBC', '<code>ResultSet buscar(String sql)</code> obliga al servicio a escribir SQL y a capturar <code>SQLException</code>.', P.orange],
+  ], 2), { html: true }),
+
+  vis('Para llevar', tiles([
+    ['Dos cosas', 'Las reglas deciden. El DAO guarda y lee.', P.blue],
+    ['El contrato', 'Una interfaz con tipos del dominio.', P.purple],
+    ['Intercambiables', 'JDBC o memoria: el servicio no se entera.', P.green],
+    ['Un solo lugar elige', '<code>Main</code> arma las piezas.', P.orange],
+  ], 2), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

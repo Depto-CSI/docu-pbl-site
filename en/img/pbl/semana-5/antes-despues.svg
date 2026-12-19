@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="100%" role="img" aria-labelledby="f1-ttl f1-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="f1-ttl">Antes, una clase lo sabía todo. Después, cada capa sabe una cosa</title>
+  <desc id="f1-dsc">A la izquierda, un mapa de las 47 líneas de TiendaApp.main coloreadas por responsabilidad: consola, regla de negocio y SQL aparecen entrelazadas. A la derecha, las mismas responsabilidades separadas en capas: Main, VentaService, los contratos DAO, las implementaciones JDBC y PostgreSQL.</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; }
+      .card{stroke-width:1.5;} .cont{fill:none;stroke:var(--line);stroke-width:1.25;stroke-dasharray:6 5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{font-size:14px;font-weight:600;}
+      .nb{fill:var(--ink-2);font-size:11.5px;}
+      .lbl{fill:var(--ink-3);font-size:11px;font-weight:500;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .chip{fill:#FFFFFF;font-size:11px;font-weight:700;}
+      .foot{fill:var(--ink-3);font-size:11px;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .link{fill:none;stroke-width:1.75;}
+      .dash{stroke-dasharray:6 5;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .f-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .f-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .f-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .f-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .f-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .f-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .f-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker>
+    <marker id="tri-indigo" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--indigo-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker>
+    <marker id="tri-teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--teal-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker>
+    <marker id="tri-amber" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--amber-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker>
+    <marker id="tri-rose" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--rose-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker>
+    <marker id="tri-violet" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--violet-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker>
+    <marker id="tri-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--green-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <marker id="tri-slate" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--slate-t)" stroke-width="1.5"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="1200" height="700" rx="16" style="fill:var(--bg)"/>
+  <text class="title" x="48" y="60" data-fit="1104">Antes, una clase lo sabía todo. Después, cada capa sabe una cosa</text>
+  <text class="sub" x="48" y="86" data-fit="1104">TiendaApp.main mezcla la consola, las reglas de la venta y el SQL. El patrón DAO las separa en capas.</text>
+  <rect class="card n-slate" x="48" y="112" width="488" height="548" rx="16" opacity="0.55"/>
+  <text class="h t-rose" x="72" y="140" >ANTES</text>
+  <text class="nt ink mono" x="72" y="164" data-fit="440" >TiendaApp.java · main()</text>
+  <rect x="72.0" y="184.0" width="126.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="72.0" y="192.0" width="248.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="86.0" y="200.0" width="49.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="100.0" y="208.0" width="220.5" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="100.0" y="216.0" width="115.5" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="100.0" y="224.0" width="91.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="100.0" y="232.0" width="73.5" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="240.0" width="129.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="248.0" width="241.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="256.0" width="66.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="128.0" y="264.0" width="175.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="156.0" y="272.0" width="143.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="156.0" y="280.0" width="168.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="100.0" y="288.0" width="98.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="296.0" width="126.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="304.0" width="192.5" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="312.0" width="147.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="320.0" width="133.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="328.0" width="108.5" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="336.0" width="189.0" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="114.0" y="344.0" width="66.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="128.0" y="352.0" width="227.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="128.0" y="360.0" width="31.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="114.0" y="368.0" width="154.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="142.0" y="376.0" width="206.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="384.0" width="91.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="392.0" width="115.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="400.0" width="59.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="128.0" y="408.0" width="241.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="128.0" y="416.0" width="31.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="114.0" y="424.0" width="164.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="432.0" width="108.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="440.0" width="80.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="128.0" y="448.0" width="189.0" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="128.0" y="456.0" width="31.5" height="5.6" rx="2.8" class="f-indigo"/>
+  <rect x="114.0" y="464.0" width="154.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="142.0" y="472.0" width="161.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="480.0" width="108.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="488.0" width="91.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="496.0" width="66.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="504.0" width="157.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="142.0" y="512.0" width="287.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="520.0" width="94.5" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="528.0" width="91.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="536.0" width="84.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="544.0" width="70.0" height="5.6" rx="2.8" class="f-teal"/>
+  <rect x="114.0" y="552.0" width="332.5" height="5.6" rx="2.8" class="f-slate"/>
+  <rect x="72" y="580.0" width="14" height="12" rx="3" class="f-slate"/>
+  <text class="nb" x="94" y="590.0" data-fit="124" >Consola: 15</text>
+  <rect x="222" y="580.0" width="14" height="12" rx="3" class="f-indigo"/>
+  <text class="nb" x="244" y="590.0" data-fit="124" >Reglas de la venta: 9</text>
+  <rect x="372" y="580.0" width="14" height="12" rx="3" class="f-teal"/>
+  <text class="nb" x="394" y="590.0" data-fit="124" >SQL y JDBC: 23</text>
+  <text class="nb" x="72" y="620.0" data-fit="440" >Para probar una regla hay que levantar PostgreSQL:</text>
+  <text class="nb" x="72" y="638.0" data-fit="440" >cada regla vive entre dos sentencias SQL.</text>
+  <path class="link s-indigo" d="M548,382 H620" style="marker-end:url(#ar-indigo)"/>
+  <rect x="556" y="355" width="57" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-indigo" x="584" y="364" text-anchor="middle" data-fit="53" dy="0.35em">separar</text>
+  <text class="h t-green" x="640" y="140" >DESPUÉS</text>
+  <rect class="card n-slate" x="640" y="156" width="512" height="72" rx="12" />
+  <text class="nt t-slate mono" x="664" y="186" data-fit="464" >Main</text>
+  <text class="nb" x="664" y="208" data-fit="464" >consola: lee, llama al servicio e imprime</text>
+  <path class="link s-slate" d="M896,228 V252" style="marker-end:url(#ar-slate)"/>
+  <rect class="card hero n-indigo" x="640" y="260" width="512" height="72" rx="12" />
+  <text class="nt t-indigo mono" x="664" y="290" data-fit="464" >VentaService</text>
+  <text class="nb" x="664" y="312" data-fit="464" >solo las reglas: cantidad, stock, máximo 3</text>
+  <path class="link s-slate" d="M896,332 V356" style="marker-end:url(#ar-slate)"/>
+  <rect class="card n-indigo" x="640" y="364" width="512" height="72" rx="12" stroke-dasharray="6 5"/>
+  <text class="nt t-indigo mono" x="664" y="394" data-fit="464" >«interface» ProductoDao · PedidoDao</text>
+  <text class="nb" x="664" y="416" data-fit="464" >el contrato: qué se puede pedir</text>
+  <path class="link s-slate" d="M896,436 V460" style="marker-end:url(#ar-slate)"/>
+  <rect class="card n-teal" x="640" y="468" width="512" height="72" rx="12" />
+  <text class="nt t-teal mono" x="664" y="498" data-fit="464" >ProductoDaoJdbc · PedidoDaoJdbc</text>
+  <text class="nb" x="664" y="520" data-fit="464" >el SQL y el mapeo de filas a objetos</text>
+  <path class="link s-slate" d="M896,540 V564" style="marker-end:url(#ar-slate)"/>
+  <path class="card n-teal" d="M816,586 A80.0,14 0 0 1 976,586 V642 A80.0,14 0 0 1 816,642 Z"/>
+  <path d="M816,586 A80.0,14 0 0 0 976,586" fill="none" style="stroke:var(--teal-b)" stroke-width="1.5"/>
+  <text class="nt t-teal" x="896.0" y="608.0" text-anchor="middle" data-fit="144" dy="0.35em">PostgreSQL</text>
+  <text class="nb" x="896.0" y="628.0" text-anchor="middle" data-fit="144" dy="0.35em">producto · pedido</text>
+  <rect x="984" y="283" width="148" height="26" rx="13" class="f-green"/>
+  <text class="chip" x="1058" y="296" text-anchor="middle" data-fit="136" dy="0.35em">java.sql: 0 líneas</text>
+  <rect x="984" y="491" width="148" height="26" rx="13" class="f-teal"/>
+  <text class="chip" x="1058" y="504" text-anchor="middle" data-fit="136" dy="0.35em">aquí vive el SQL</text>
+</svg>

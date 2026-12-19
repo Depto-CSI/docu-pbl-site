@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="100%" role="img" aria-labelledby="f3-ttl f3-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="f3-ttl">mapear(ResultSet): de una fila a un objeto</title>
+  <desc id="f3-dsc">Arriba, la fila del producto 7 en la tabla producto con sus tipos SQL. Abajo, el record Producto con sus tipos Java. Cuatro flechas bajan con rs.getLong, rs.getString, rs.getBigDecimal y rs.getInt; cuatro flechas punteadas suben con ps.setLong, ps.setString, ps.setBigDecimal y ps.setInt.</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; }
+      .card{stroke-width:1.5;} .cont{fill:none;stroke:var(--line);stroke-width:1.25;stroke-dasharray:6 5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{font-size:14px;font-weight:600;}
+      .nb{fill:var(--ink-2);font-size:11.5px;}
+      .lbl{fill:var(--ink-3);font-size:11px;font-weight:500;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .chip{fill:#FFFFFF;font-size:11px;font-weight:700;}
+      .foot{fill:var(--ink-3);font-size:11px;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .link{fill:none;stroke-width:1.75;}
+      .dash{stroke-dasharray:6 5;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .f-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .f-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .f-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .f-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .f-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .f-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .f-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker>
+    <marker id="tri-indigo" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--indigo-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker>
+    <marker id="tri-teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--teal-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker>
+    <marker id="tri-amber" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--amber-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker>
+    <marker id="tri-rose" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--rose-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker>
+    <marker id="tri-violet" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--violet-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker>
+    <marker id="tri-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--green-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <marker id="tri-slate" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--slate-t)" stroke-width="1.5"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="1200" height="620" rx="16" style="fill:var(--bg)"/>
+  <text class="title" x="48" y="60" data-fit="1104">mapear(ResultSet): de una fila a un objeto</text>
+  <text class="sub" x="48" y="86" data-fit="1104">Cada columna se lee con el getter de su tipo. Para guardar, el camino es el inverso: un setter por cada ?.</text>
+  <text class="h t-teal" x="48" y="128" data-fit="400" >EN POSTGRESQL · TABLA producto</text>
+  <text class="h t-indigo" x="48" y="552" data-fit="400" >EN JAVA · RECORD Producto</text>
+  <rect class="card n-teal" x="68.0" y="140" width="208" height="92" rx="12" />
+  <text class="nt t-teal mono" x="84.0" y="166" data-fit="176" >id</text>
+  <text class="lbl mono" x="260.0" y="166" text-anchor="end" data-fit="110" >BIGINT</text>
+  <text class="nt ink mono" x="84.0" y="208" data-fit="176" >7</text>
+  <path class="link s-indigo" d="M142.0,236 V424" style="marker-end:url(#ar-indigo)"/>
+  <path class="link s-teal dash" d="M202.0,424 V236" style="marker-end:url(#ar-teal)"/>
+  <rect x="50" y="287" width="184" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-indigo mono" x="142.0" y="296" text-anchor="middle" data-fit="180" dy="0.35em">rs.getLong(&quot;id&quot;)</text>
+  <rect x="106" y="355" width="192" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-teal mono" x="202.0" y="364" text-anchor="middle" data-fit="188" dy="0.35em">ps.setLong(1, p.id())</text>
+  <rect class="card n-indigo" x="68.0" y="432" width="208" height="92" rx="12" />
+  <text class="nt t-indigo mono" x="84.0" y="458" data-fit="176" >long id</text>
+  <text class="nt ink mono" x="84.0" y="500" data-fit="176" >7</text>
+  <rect class="card n-teal" x="300.0" y="140" width="336" height="92" rx="12" />
+  <text class="nt t-teal mono" x="316.0" y="166" data-fit="304" >nombre</text>
+  <text class="lbl mono" x="620.0" y="166" text-anchor="end" data-fit="110" >VARCHAR(80)</text>
+  <text class="nt ink mono" x="316.0" y="208" data-fit="304" >Camiseta edición aniversario</text>
+  <path class="link s-indigo" d="M438.0,236 V424" style="marker-end:url(#ar-indigo)"/>
+  <path class="link s-teal dash" d="M498.0,424 V236" style="marker-end:url(#ar-teal)"/>
+  <rect x="282" y="287" width="312" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-indigo mono" x="438.0" y="296" text-anchor="middle" data-fit="308" dy="0.35em">rs.getString(&quot;nombre&quot;)</text>
+  <rect x="338" y="355" width="320" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-teal mono" x="498.0" y="364" text-anchor="middle" data-fit="316" dy="0.35em">ps.setString(2, p.nombre())</text>
+  <rect class="card n-indigo" x="300.0" y="432" width="336" height="92" rx="12" />
+  <text class="nt t-indigo mono" x="316.0" y="458" data-fit="304" >String nombre</text>
+  <text class="nt ink mono" x="316.0" y="500" data-fit="304" >&quot;Camiseta edición aniversario&quot;</text>
+  <rect class="card n-teal" x="660.0" y="140" width="248" height="92" rx="12" />
+  <text class="nt t-teal mono" x="676.0" y="166" data-fit="216" >precio</text>
+  <text class="lbl mono" x="892.0" y="166" text-anchor="end" data-fit="110" >NUMERIC(10,2)</text>
+  <text class="nt ink mono" x="676.0" y="208" data-fit="216" >45000.00</text>
+  <path class="link s-indigo" d="M754.0,236 V424" style="marker-end:url(#ar-indigo)"/>
+  <path class="link s-teal dash" d="M814.0,424 V236" style="marker-end:url(#ar-teal)"/>
+  <rect x="642" y="287" width="224" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-indigo mono" x="754.0" y="296" text-anchor="middle" data-fit="220" dy="0.35em">rs.getBigDecimal(&quot;precio&quot;)</text>
+  <rect x="698" y="355" width="232" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-teal mono" x="814.0" y="364" text-anchor="middle" data-fit="228" dy="0.35em">ps.setBigDecimal(3, p.precio())</text>
+  <rect class="card n-indigo" x="660.0" y="432" width="248" height="92" rx="12" />
+  <text class="nt t-indigo mono" x="676.0" y="458" data-fit="216" >BigDecimal precio</text>
+  <text class="nt ink mono" x="676.0" y="500" data-fit="216" >45000.00</text>
+  <rect class="card n-teal" x="932.0" y="140" width="200" height="92" rx="12" />
+  <text class="nt t-teal mono" x="948.0" y="166" data-fit="168" >stock</text>
+  <text class="lbl mono" x="1116.0" y="166" text-anchor="end" data-fit="110" >INT</text>
+  <text class="nt ink mono" x="948.0" y="208" data-fit="168" >5</text>
+  <path class="link s-indigo" d="M1002.0,236 V424" style="marker-end:url(#ar-indigo)"/>
+  <path class="link s-teal dash" d="M1062.0,424 V236" style="marker-end:url(#ar-teal)"/>
+  <rect x="914" y="287" width="176" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-indigo mono" x="1002.0" y="296" text-anchor="middle" data-fit="172" dy="0.35em">rs.getInt(&quot;stock&quot;)</text>
+  <rect x="970" y="355" width="184" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-teal mono" x="1062.0" y="364" text-anchor="middle" data-fit="180" dy="0.35em">ps.setInt(4, p.stock())</text>
+  <rect class="card n-indigo" x="932.0" y="432" width="200" height="92" rx="12" />
+  <text class="nt t-indigo mono" x="948.0" y="458" data-fit="168" >int stock</text>
+  <text class="nt ink mono" x="948.0" y="500" data-fit="168" >5</text>
+  <rect x="48" y="584" width="12" height="3" rx="1.5" class="f-indigo"/>
+  <text class="foot" x="68" y="588" data-fit="420" >buscar y listar: de la fila al objeto, en mapear(rs)</text>
+  <line x1="560" y1="585.5" x2="576" y2="585.5" class="s-teal dash" stroke-width="2"/>
+  <text class="foot" x="584" y="588" data-fit="520" >guardar y actualizar: del objeto a los ? del PreparedStatement</text>
+</svg>

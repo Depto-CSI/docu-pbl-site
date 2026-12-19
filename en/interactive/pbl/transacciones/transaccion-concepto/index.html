@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Qué es una transacción?</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Qué es una transacción, sin código: una venta (una sola acción para el negocio) son dos escrituras; la transacción las
+   rodea con un inicio y un fin, viajan por una sola conexión, quedan pendientes (otro usuario no las ve) y al final se
+   confirman juntas o se deshacen juntas. Escena libre DK.canvas. Solo DATOS. */
+(function () {
+  var items = [
+    { id: 'tx', type: 'zone', shape: 'round', x: 150, y: 58, w: 300, h: 300, rx: 18, label: 'Transacción', sub: 'una unidad de trabajo', lx: 166, ly: 84, hidden: true },
+    { id: 'cli', type: 'node', icon: 'user', x: 70, y: 205, size: 50, label: 'Cliente', sub: 'compra 2 unidades' },
+    { id: 'ini', type: 'tag', x: 300, y: 128, w: 200, text: 'inicio', hidden: true },
+    { id: 'op1', type: 'tag', x: 300, y: 185, w: 200, text: 'descontar 2 del stock', hidden: true },
+    { id: 'op2', type: 'tag', x: 300, y: 240, w: 200, text: 'registrar el pedido', hidden: true },
+    { id: 'fin', type: 'tag', x: 300, y: 312, w: 200, text: 'fin: confirmar o deshacer', hidden: true },
+    { id: 'con', type: 'node', icon: 'chain', x: 540, y: 212, size: 38, label: 'Una conexión', hidden: true },
+    { id: 'db', type: 'node', icon: 'database', x: 706, y: 95, size: 52, label: 'Base de datos' },
+    { id: 'vs', type: 'tag', x: 706, y: 185, w: 168, text: 'stock: 5' },
+    { id: 'vp', type: 'tag', x: 706, y: 240, w: 168, text: 'pedidos: 0' },
+    { id: 'otro', type: 'node', icon: 'user', x: 706, y: 345, size: 40, lp: 'left', ldx: -8, label: 'Otro usuario', sub: 'otra conexión', hidden: true },
+  ];
+  var ALL = ['tx', 'ini', 'op1', 'op2', 'fin'];
+
+  function build(o) {
+    var s = [];
+    s.push({ phase: 0, title: 'Una acción para el negocio', focus: ['cli'], badge: { cli: { text: 'vender 2', tone: 'ctl' } },
+      caption: 'Para el cliente y para el negocio, comprar es una sola acción: «vender 2 unidades». O pasa completa, o no pasa.' });
+    s.push({ phase: 0, title: 'Varias escrituras para la base', focus: ['op1', 'op2'], show: ['op1', 'op2'],
+      links: [{ from: 'cli', to: 'op1', kind: 'data', curve: -10 }, { from: 'cli', to: 'op2', kind: 'data', curve: 10 }],
+      caption: 'Para la base de datos son al menos dos escrituras: descontar el stock y registrar el pedido. Si una se guarda y la otra no, la base miente.' });
+    s.push({ phase: 0, title: 'Los límites: un inicio y un fin', focus: ['tx', 'ini', 'fin'], show: ALL,
+      caption: 'La transacción rodea las escrituras con un inicio y un fin. Todo lo que queda adentro se confirma junto o no se confirma: no existe el «a medias».' });
+    s.push({ phase: 0, title: 'Una sola conexión', focus: ['con'], show: ['con'],
+      links: [{ from: 'op1', to: 'con', kind: 'ctl', curve: -8 }, { from: 'op2', to: 'con', kind: 'ctl', curve: 8 }],
+      caption: 'Todas las operaciones viajan por la misma conexión. Si cada una usara su propia conexión, serían transacciones distintas.' });
+
+    s.push({ phase: 1, title: 'Los cambios quedan pendientes', focus: ['vs', 'vp'], state: { vs: 'warn', vp: 'warn' },
+      text: { vs: 'stock: 3 (pendiente)', vp: 'pedidos: 1 (pendiente)' },
+      links: [{ from: 'con', to: 'vs', kind: 'data', curve: -8 }, { from: 'con', to: 'vp', kind: 'data', curve: 8 }],
+      caption: 'Las escrituras ya llegaron a la base, pero todavía no están confirmadas: es un estado intermedio que se puede deshacer.' });
+    s.push({ phase: 1, title: 'Solo esta transacción los ve', focus: ['otro'], show: ['otro'], state: { vs: 'warn', vp: 'warn' },
+      badge: { otro: { text: 've stock: 5', tone: 'ctl', pos: 'top' } },
+      caption: 'Otro usuario, con su propia conexión, sigue viendo el stock en 5. Nadie ve una venta a medio hacer.' });
+
+    if (!o.fallo) {
+      s.push({ phase: 2, title: 'Confirmar: todo a la vez', focus: ['fin', 'vs', 'vp'], state: { tx: 'ok', fin: 'ok', vs: 'ok', vp: 'ok' },
+        text: { fin: 'fin: COMMIT', vs: 'stock: 3', vp: 'pedidos: 1' }, badge: { otro: { text: 've stock: 3', tone: 'ok', pos: 'top' } },
+        caption: 'COMMIT: los dos cambios se vuelven permanentes y visibles para todos en el mismo instante.' });
+    } else {
+      s.push({ phase: 2, title: 'Algo falla antes de confirmar', focus: ['con'], state: { con: 'err', vs: 'warn', vp: 'warn' },
+        badge: { con: { text: 'se cae la aplicación', tone: 'err', pos: 'bottom' } },
+        caption: 'Las dos escrituras están pendientes, pero antes del COMMIT se cae la aplicación (o la conexión, o una regla del negocio rechaza la venta). La transacción ya no se puede confirmar.' });
+      s.push({ phase: 2, title: 'Deshacer: todo vuelve atrás', focus: ['fin', 'vs', 'vp'], state: { tx: 'err', fin: 'err', vs: 'ok', vp: 'ok' },
+        text: { fin: 'fin: ROLLBACK', vs: 'stock: 5', vp: 'pedidos: 0' }, badge: { otro: { text: 've stock: 5', tone: 'ok', pos: 'top' } },
+        caption: 'ROLLBACK: la base descarta los dos cambios pendientes (si la conexión se cortó, lo hace sola). Queda como si la venta nunca hubiera empezado, y nadie vio el estado intermedio.' });
+    }
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Qué es una transacción: una venta con dos escrituras, rodeada por un inicio y un fin, que viaja por una sola conexión, queda pendiente y al final se confirma o se deshace completa',
+    phases: ['Qué es', 'Pendiente', 'Decisión'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 800, height: 400, trail: 'step', items: items }); },
+    toggles: [{ key: 'fallo', label: 'Simular que algo falla antes de confirmar', affectsPhase: 2 }],
+    build: build,
+    intro: { kicker: 'VENTA DE 2 UNIDADES · STOCK INICIAL 5', title: '¿Qué es una transacción?',
+      text: 'Avanza paso a paso para ver qué compone una transacción. Al final, activa el fallo y mira cómo todo vuelve atrás.' },
+  });
+})();
+</script>
+</body>
+</html>

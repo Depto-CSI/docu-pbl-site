@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Actualización perdida y bloqueos</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-sequence.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+(function () {
+  var msg = function (from, to, label, kind, extra) { var m = { from: from, to: to, label: label, kind: kind }; for (var k in extra) m[k] = extra[k]; return m; };
+
+  var PH = ['Leer', 'Escribir', 'Resultado'];
+  function build(o) {
+    var s = [], m = o.modo;
+    var st = function (p, t, c, ms, t1, bd, t2) { s.push({ phase: p, title: t, caption: c, msgs: ms, state: { t1: t1, bd: bd, t2: t2 } }); };
+    if (m === 0) {
+      st(0, 'Los dos leen', 'T1 quiere depositar 100 y T2 retirar 50. Ambos leen 500.', [msg('t1', 'bd', 'SELECT', 'ctl'), msg('t2', 'bd', 'SELECT', 'ctl')], 'leyó 500', 'saldo=500', 'leyó 500');
+      st(1, 'T1 escribe 600', '500 + 100.', [msg('t1', 'bd', 'UPDATE 600', 'data')], 'escribió 600', 'saldo=600', 'leyó 500');
+      st(1, 'T2 escribe 450', '500 − 50, calculado sobre un valor viejo: pisa el depósito de T1.', [msg('t2', 'bd', 'UPDATE 450', 'data')], 'escribió 600', 'saldo=450', 'escribió 450');
+      st(2, 'Se perdió el depósito', 'Debería quedar 550. Ninguna sentencia falló y aun así el dato es incorrecto.', [], 'commit', 'saldo=450 (mal)', 'commit');
+    } else if (m === 1) {
+      st(0, 'T1 lee y bloquea', 'SELECT … FOR UPDATE toma un bloqueo sobre la fila.', [msg('t1', 'bd', 'SELECT FOR UPDATE', 'ctl'), msg('bd', 't1', '500', 'ack')], 'tiene el bloqueo', 'saldo=500 [T1]', '—');
+      st(0, 'T2 tiene que esperar', 'T2 pide la misma fila y queda bloqueada hasta que T1 termine.', [msg('t2', 'bd', 'SELECT FOR UPDATE', 'ctl')], 'tiene el bloqueo', 'saldo=500 [T1]', 'esperando…');
+      st(1, 'T1 escribe y confirma', 'Al hacer commit libera el bloqueo.', [msg('t1', 'bd', 'UPDATE 600 + COMMIT', 'data')], 'terminó', 'saldo=600', 'esperando…');
+      st(1, 'T2 lee el valor nuevo', 'Ahora T2 obtiene el bloqueo y lee 600.', [msg('bd', 't2', '600', 'ack'), msg('t2', 'bd', 'UPDATE 550 + COMMIT', 'data')], 'terminó', 'saldo=550', 'terminó');
+      st(2, 'Correcto, con espera', 'Resultado 550. El costo: T2 esperó, y con mucha contención eso se nota.', [], 'terminó', 'saldo=550', 'terminó');
+    } else {
+      st(0, 'Los dos leen con versión', 'Ninguno bloquea. Ambos leen 500 y la versión 1.', [msg('t1', 'bd', 'SELECT', 'ctl'), msg('t2', 'bd', 'SELECT', 'ctl')], '500 · v1', 'saldo=500 · v1', '500 · v1');
+      st(1, 'T1 escribe primero', 'UPDATE … SET saldo=600, version=2 WHERE version=1: una fila actualizada.', [msg('t1', 'bd', 'UPDATE … WHERE v=1', 'data'), msg('bd', 't1', '1 fila', 'ack')], 'escribió', 'saldo=600 · v2', '500 · v1');
+      st(1, 'T2 llega tarde', 'Su WHERE version=1 ya no coincide: 0 filas. Hibernate lanza OptimisticLockException.', [msg('t2', 'bd', 'UPDATE … WHERE v=1', 'data', { lost: true })], 'terminó', 'saldo=600 · v2', 'conflicto');
+      st(2, 'T2 reintenta', 'Vuelve a leer (600, v2) y repite su cálculo.', [msg('t2', 'bd', 'SELECT', 'ctl'), msg('t2', 'bd', 'UPDATE … WHERE v=2', 'data')], 'terminó', 'saldo=550 · v3', 'terminó');
+    }
+    return s;
+  }
+  DK.player({ wide: true, mount: document.getElementById('app'), ariaLabel: 'Dos transacciones modifican el mismo saldo: sin control, con bloqueo pesimista y con bloqueo optimista', phases: PH,
+    scene: function (svg) { return DK.sequence({ svg: svg, trayCount: 0, idleState: 'Esperando', phases: PH,
+      actors: [{ id: 't1', label: 'T1 (+100)', icon: 'user' }, { id: 'bd', label: 'Base de datos', icon: 'database' }, { id: 't2', label: 'T2 (−50)', icon: 'user' }] }); },
+    build: build,
+    toggles: [{ key: 'modo', type: 'select', label: 'Control de concurrencia', options: ['Sin control', 'Pesimista (FOR UPDATE)', 'Optimista (@Version)'], value: 0, restart: 'first' }],
+    intro: { kicker: 'SALDO INICIAL 500', title: 'Dos cambios a la vez', text: 'Empieza sin control y mira qué se pierde; luego prueba el bloqueo pesimista y el optimista.' } });
+
+})();
+</script>
+</body>
+</html>

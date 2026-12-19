@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdocu_pbl=self.webpackChunkdocu_pbl||[]).push([["6762"],{7089(e,c,u){u.d(c,{createArchitectureServices:()=>r.S});var r=u(5796);u(4954)}}]);

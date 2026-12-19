@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUD con JDBC y manejo de recursos — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, server, coin, flag, lock, bolt, cross, check,
+  big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+const fig = (semana, name, alt) => `<img src="../../img/pbl/${semana}/${name}.svg" alt="${alt}" style="width:100%;max-height:540px;object-fit:contain">`;
+
+// pieza interactiva de la lectura, escalada al escenario de 1216 x 560
+const pieza = (name, title, h = 650) => `<div style="width:1216px;height:560px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 2px #CECFD4">
+  <iframe src="../../interactive/pbl/dao/${name}/index.html?theme=light" title="${title}" loading="lazy"
+    style="width:${Math.round(1216 / 0.86)}px;height:${Math.round(h)}px;border:0;transform:scale(.86);transform-origin:0 0;background:#fff"></iframe></div>`;
+
+const slides = [
+
+  icesi.titleSlideA('CRUD con JDBC y manejo de recursos', 'Transacciones como lógica de negocio <span class="slide-footer-tag">Semana 3 · Sesión 2</span>'),
+
+  statement('Cuatro operaciones,<br><em>dos métodos</em>.', P.blue, 'executeQuery para lo que devuelve filas. executeUpdate para lo que las cambia.'),
+
+  vis('CRUD sobre la tabla cliente', fig('semana-3', 'crud-jdbc', 'Crear, buscar, actualizar y eliminar con su sentencia, su método de JDBC y su caso difícil'), { html: true }),
+
+  two('Cero filas no es un error', codeSteps(`
+public void actualizar(Cliente c) {
+    String sql = "UPDATE cliente SET email = ? WHERE documento = ?";
+    try (Connection con = dataSource.getConnection();
+         PreparedStatement ps = con.prepareStatement(sql)) {
+        ps.setString(1, c.email());
+        ps.setString(2, c.documento());
+        if (ps.executeUpdate() == 0) {
+            throw new DataAccessException("No existe " + c.documento());
+        }
+    } catch (SQLException e) {
+        throw new DataAccessException("No se pudo actualizar", e);
+    }
+}`, '2|3-4|5-6|7-9|10-12'), notes([
+    ['La sentencia', 'Un <code>UPDATE</code> con <code>?</code>: los valores nunca se concatenan.'],
+    ['Los recursos', 'Conexión y sentencia en el paréntesis del <code>try</code>: se cierran solas.'],
+    ['Los parámetros', 'Un <code>setString</code> por cada <code>?</code>, numerados desde 1.'],
+    ['Las filas afectadas', 'Si el documento no existe, la base responde 0 y no lanza nada. El código lo revisa.'],
+    ['La traducción', 'La <code>SQLException</code> sale como un mensaje del dominio.'],
+  ])),
+
+  vis('El SQLState dice qué restricción falló', tiles([
+    ['23505', 'Llave duplicada. Crear el cliente 1001 cuando Ana ya existe.', P.blue],
+    ['23503', 'Llave foránea. Eliminar a Luis, que tiene pedidos.', P.purple],
+    ['Un mensaje del dominio', '«Ya existe el cliente 1001». Nadie fuera de la clase lee códigos de PostgreSQL.', P.green],
+  ], 3), { html: true }),
+
+  statement('Una conexión es<br>un <em>proceso</em> del servidor.', P.purple, 'Con su memoria. PostgreSQL acepta 100 por defecto: max_connections.'),
+
+  vis('Tres recursos, uno dentro de otro', fig('semana-3', 'recursos-anidados', 'Connection contiene a PreparedStatement, que contiene a ResultSet; se cierran en orden inverso'), { html: true }),
+
+  vis('try-with-resources: abrir, usar y cerrar', pieza('try-with-resources', 'try-with-resources: abrir, usar y cerrar tres recursos'), { html: true }),
+
+  vis('Lo que se abre fuera del paréntesis', tiles([
+    ['Se cierra solo', 'Lo que se declara en el paréntesis del <code>try</code>, en orden inverso, al salir por un <code>return</code>, por el final o por una excepción.', P.green],
+    ['No se cierra', 'Un <code>getConnection()</code> dentro del bloque, fuera del paréntesis. Nadie lo cierra.', P.orange],
+  ], 2), { html: true }),
+
+  vis('Una fuga de conexiones', pieza('fuga-de-conexiones', 'Una fuga de conexiones: sin close, close al final y try-with-resources', 640), { html: true }),
+
+  vis('Tres formas de cerrar', tiles([
+    ['Sin close', 'Cada operación deja una conexión abierta. Hacia la número 100, el servidor dice too many clients.', P.orange],
+    ['close al final', 'Parece correcto hasta que una excepción salta esa línea.', P.purple],
+    ['try-with-resources', 'Cierra siempre, también cuando hay una excepción.', P.green],
+  ], 3) + FD('<div class="ask">Lo que se alcanzó a guardar antes del error queda guardado.</div>', 3), { html: true }),
+
+  statement('El recolector de basura<br><em>no</em> cierra conexiones a tiempo.', P.orange, 'Una conexión abierta es un recurso del servidor, no de tu programa. Ciérrala tú.'),
+
+  vis('Para llevar', tiles([
+    ['Dos métodos', '<code>executeQuery</code> devuelve filas. <code>executeUpdate</code> cuenta las que cambió.', P.blue],
+    ['Cero filas', 'No es un error para la base. Para tu programa, puede serlo.', P.purple],
+    ['SQLState', '23505 y 23503 se traducen a mensajes del dominio.', P.green],
+    ['try-with-resources', 'Cada conexión se cierra, siempre.', P.orange],
+  ], 2), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

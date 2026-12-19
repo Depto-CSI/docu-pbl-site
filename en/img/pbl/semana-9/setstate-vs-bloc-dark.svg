@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="100%" role="img" aria-labelledby="setstate-vs-bloc-ttl setstate-vs-bloc-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="setstate-vs-bloc-ttl">La tarjeta activa, con setState y con Bloc</title>
+  <desc id="setstate-vs-bloc-dsc">Dos columnas. Con setState, HomeScreen guarda las tarjetas y la activa y se las pasa a CardsScreen por arguments; CardsScreen trabaja sobre una copia y la devuelve con pop. Con Bloc, CardsBloc guarda el dato arriba de las dos pantallas, que lo leen con BlocBuilder y le envían eventos con add.</desc>
+  <defs>
+    <style>
+      svg { --bg:#12141C; --surface:#1B1E29; --ink:#EDEFF5; --ink-2:#B9BFD0; --ink-3:#868DA3; --line:#333849; --indigo-s:#1E2440; --indigo-b:#4E5A9E; --indigo-t:#A9B6FF; --teal-s:#12312F; --teal-b:#2F7A72; --teal-t:#6FD8CB; --amber-s:#332715; --amber-b:#8A6620; --amber-t:#F2C069; --rose-s:#361A21; --rose-b:#8E4657; --rose-t:#FF9DAF; --violet-s:#2A1D3C; --violet-b:#6B4C99; --violet-t:#CFA8F5; --green-s:#1B2E1A; --green-b:#487C43; --green-t:#98D98D; --slate-s:#232734; --slate-b:#464D5F; --slate-t:#AEB6C6; --code:#0D0F15; --code-head:#1B1E29; --code-ink:#D5DAE5; --code-dim:#7E879C; }
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{fill:var(--ink);font-size:15px;font-weight:700;}
+      .nb{fill:var(--ink-2);font-size:13px;}
+      .lbl{fill:var(--ink-3);font-size:12px;font-weight:600;}
+      .foot{fill:var(--ink-3);font-size:12.5px;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .surf{fill:var(--surface);stroke:var(--line);stroke-width:1.5;}
+      .code{fill:var(--code);} .codeh{fill:var(--code-head);} .ci{fill:var(--code-ink);} .cd{fill:var(--code-dim);}
+      .link{fill:none;stroke-width:2;}
+      .dash{stroke-dasharray:6 5;}
+      .card{stroke-width:1.5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .chip{fill:#FFFFFF;font-size:12px;font-weight:700;}
+      .phone{fill:var(--ink);} .screen{fill:#FFFFFF;} .sk{fill:#E6E9F0;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);} .hl-indigo{fill:var(--indigo-t);fill-opacity:.28;}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);} .hl-teal{fill:var(--teal-t);fill-opacity:.28;}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);} .hl-amber{fill:var(--amber-t);fill-opacity:.28;}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);} .hl-rose{fill:var(--rose-t);fill-opacity:.28;}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);} .hl-violet{fill:var(--violet-t);fill-opacity:.28;}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);} .hl-green{fill:var(--green-t);fill-opacity:.28;}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);} .hl-slate{fill:var(--slate-t);fill-opacity:.28;}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker><marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker><marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker><marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker><marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker><marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="960" height="560" rx="16" style="fill:var(--bg)"/>
+  <text x="48" y="56" class="title" text-anchor="start">La tarjeta activa, con setState y con Bloc</text>
+  <text x="48" y="82" class="sub" text-anchor="start" data-fit="864">Con setState el dato vive en una pantalla y viaja a la otra. Con Bloc vive arriba de las dos.</text>
+  <rect x="48" y="112" width="420" height="392" rx="14" class="surf"/>
+  <path d="M48,126 A14,14 0 0 1 62,112 H454 A14,14 0 0 1 468,126 V152 H48 Z" class="n-rose" stroke="none"/>
+  <text x="66" y="138" class="nt t-rose" text-anchor="start" data-fit="384">Con setState: dos copias del mismo dato</text>
+  <rect x="72" y="176" width="372" height="84" rx="12" class="card n-slate"/>
+  <text x="88" y="204" class="nt mono" text-anchor="start" data-fit="340">HomeScreen</text>
+  <text x="428" y="204" class="lbl t-slate" text-anchor="end">DUEÑA</text>
+  <text x="88" y="228" class="nb mono" text-anchor="start" data-fit="340">_cards, _activeNumber</text>
+  <rect x="72" y="344" width="372" height="84" rx="12" class="card n-slate"/>
+  <text x="88" y="372" class="nt mono" text-anchor="start" data-fit="340">CardsScreen</text>
+  <text x="428" y="372" class="lbl t-slate" text-anchor="end">COPIA</text>
+  <text x="88" y="396" class="nb mono" text-anchor="start" data-fit="340">_cards, _activeNumber</text>
+  <path d="M180,262 V340" class="link s-amber a-amber"/>
+  <text x="192" y="298" class="nb mono t-amber" text-anchor="start">arguments</text>
+  <path d="M336,340 V264" class="link s-amber a-amber"/>
+  <text x="348" y="298" class="nb mono t-amber" text-anchor="start">pop(result)</text>
+  <text x="72" y="456" class="nb" text-anchor="start" data-fit="372">Las reglas (no quitar la activa) viven</text>
+  <text x="72" y="476" class="nb" text-anchor="start">dentro de un widget.</text>
+  <rect x="492" y="112" width="420" height="392" rx="14" class="surf"/>
+  <path d="M492,126 A14,14 0 0 1 506,112 H898 A14,14 0 0 1 912,126 V152 H492 Z" class="n-green" stroke="none"/>
+  <text x="510" y="138" class="nt t-green" text-anchor="start" data-fit="384">Con Bloc: un dato, arriba de las dos</text>
+  <rect x="588" y="176" width="228" height="84" rx="12" class="hero n-indigo"/>
+  <text x="604" y="204" class="nt mono" text-anchor="start" data-fit="196">CardsBloc</text>
+  <text x="604" y="228" class="nb mono" text-anchor="start" data-fit="196">cards, activeNumber</text>
+  <rect x="516" y="344" width="176" height="84" rx="12" class="card n-slate"/>
+  <text x="532" y="372" class="nt mono" text-anchor="start" data-fit="144">HomeScreen</text>
+  <text x="532" y="396" class="nb" text-anchor="start" data-fit="144">BlocBuilder</text>
+  <rect x="712" y="344" width="176" height="84" rx="12" class="card n-slate"/>
+  <text x="728" y="372" class="nt mono" text-anchor="start" data-fit="144">CardsScreen</text>
+  <text x="728" y="396" class="nb" text-anchor="start" data-fit="144">BlocBuilder</text>
+  <path d="M630,264 V340" class="link s-green a-green"/>
+  <path d="M774,264 V340" class="link s-green a-green"/>
+  <path d="M836,340 V280 Q836,268 820,262" class="link s-violet a-violet"/>
+  <text x="560" y="306" class="nb t-green" text-anchor="start">estado</text>
+  <text x="782" y="306" class="nb t-green" text-anchor="start">estado</text>
+  <text x="846" y="306" class="nb mono t-violet" text-anchor="start">add</text>
+  <text x="516" y="456" class="nb" text-anchor="start" data-fit="372">Las reglas viven en el Bloc; las dos</text>
+  <text x="516" y="476" class="nb" text-anchor="start" data-fit="372">pantallas solo envían eventos y dibujan.</text>
+  <text x="48" y="536" class="foot" text-anchor="start" data-fit="864">Si sales de Mis tarjetas sin tocar Listo, con setState el cambio se pierde: la copia nunca volvió.</text>
+</svg>

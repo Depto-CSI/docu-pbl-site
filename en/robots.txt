@@ -1,0 +1,13 @@
+# robots.txt para docu-pbl
+# Algolia-Crawler-Verif: 8BEB391BE449A936
+
+# Permitir acceso a todos los bots
+User-agent: *
+Allow: /
+
+# Bloquear el acceso a archivos de build y configuración (si existen)
+Disallow: /build/
+Disallow: /node_modules/
+
+# Sitemap (GitHub Pages)
+Sitemap: https://kelocoes.github.io/docu-pbl/sitemap.xml

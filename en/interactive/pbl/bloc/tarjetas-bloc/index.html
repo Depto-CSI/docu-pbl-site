@@ -1,0 +1,140 @@
+<!doctype html>
+<!-- Mis tarjetas con CardsBloc (F1, S9.1). Hecha con la plantilla piece-phone; solo datos. -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis tarjetas con CardsBloc</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-tree.js"></script>
+<script src="../../../_shared/dk-phone.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Un evento, un estado: Mis tarjetas con CardsBloc (F1, S9.1). Solo DATOS. */
+(function () {
+  var BLOC = [
+    'class CardsBloc extends Bloc<CardsEvent, CardsState> {', // 1
+    '  CardsBloc() : super(initialState) {',                    // 2
+    '    on<ActiveCardSelected>(_onActiveCardSelected);',       // 3
+    '    on<CardRemoved>(_onCardRemoved);',                     // 4
+    '  }',                                                      // 5
+    '',                                                         // 6
+    '  void _onActiveCardSelected(',                            // 7
+    '      ActiveCardSelected event, Emitter<CardsState> emit) {', // 8
+    '    emit(state.copyWith(activeNumber: event.number));',    // 9
+    '  }',                                                      // 10
+    '',                                                         // 11
+    '  void _onCardRemoved(',                                   // 12
+    '      CardRemoved event, Emitter<CardsState> emit) {',     // 13
+    '    if (event.number == state.activeNumber) {',            // 14
+    '      return;',                                            // 15
+    '    }',                                                    // 16
+    '    final cards = state.cards',                            // 17
+    '        .where((card) => card.number != event.number)',    // 18
+    '        .toList();',                                       // 19
+    '    emit(state.copyWith(cards: cards));',                  // 20
+    '  }',                                                      // 21
+    '}',                                                        // 22
+  ].join('\n');
+
+  var PHASES = ['Un toque, un evento', 'Una regla en el Bloc', 'Pruébalo tú'];
+  var CARDS = [{ n: '1001', o: 'Ana' }, { n: '2002', o: 'Luis' }, { n: '3003', o: 'Sofía' }];
+
+  var steps = [
+    { phase: 0, title: 'El estado vive en el Bloc', code: [1, 2], msgs: [], dwell: 4200,
+      caption: 'CardsState tiene las tres tarjetas y la activa, 1001. La pantalla no guarda nada: dibuja lo que dice el estado.' },
+    { phase: 0, title: 'El usuario toca la tarjeta de Luis', msgs: [], dwell: 3600, tap: 'sel:2002', stage: 0,
+      caption: 'El toque llega al onSelect de CardTile. La pantalla no cambia la activa por su cuenta.' },
+    { phase: 0, title: 'La vista envía un evento', msgs: [], dwell: 4400, stage: 1,
+      caption: "context.read<CardsBloc>().add(ActiveCardSelected('2002')). El evento dice qué pasó, no qué hacer." },
+    { phase: 0, title: 'El manejador emite un estado nuevo', code: [3, 7, 8, 9], msgs: [], dwell: 5000, stage: 2,
+      state: { activeNumber: '2002' }, changed: ['activeNumber'], stale: true,
+      caption: 'on<ActiveCardSelected> corre _onActiveCardSelected, que emite state.copyWith(activeNumber: event.number). El estado ya dice 2002; la pantalla todavía no.' },
+    { phase: 0, title: 'BlocBuilder recibe el estado', msgs: [], dwell: 3800, stage: 3, tree: 'dirty', stale: true,
+      caption: 'BlocBuilder está suscrito al Bloc: el estado nuevo le llega solo, sin setState.' },
+    { phase: 0, title: 'builder() dibuja el estado nuevo', msgs: [], dwell: 4400, stage: 5, tree: 'build',
+      caption: 'builder corre con el estado nuevo y la pantalla marca a Luis. Entra un evento, sale un estado.' },
+
+    { phase: 1, title: 'Quitar la tarjeta activa', code: [4, 12, 13, 14, 15], msgs: [], dwell: 5600, tap: 'del:2002', stage: 1, block: 2,
+      note: 'El manejador no emitió: sin estado nuevo, BlocBuilder no tiene nada que dibujar.',
+      caption: 'La papelera de Luis envía CardRemoved(2002). La regla del negocio está en el Bloc: no se quita la tarjeta activa. El manejador sale con return y no emite.' },
+    { phase: 1, title: 'Quitar otra tarjeta', code: [17, 18, 19, 20], msgs: [], dwell: 5400, tap: 'del:3003', stage: 5, tree: 'build',
+      state: { cards: [CARDS[0], CARDS[1]] }, changed: ['cards'],
+      caption: 'CardRemoved(3003) sí pasa la regla: el manejador arma una lista nueva sin Sofía y emite copyWith(cards: cards). La lista anterior no se toca.' },
+
+    { phase: 2, title: 'Toca tú mismo', msgs: [], free: true, dwell: 1500,
+      caption: 'Toca una tarjeta para activarla y usa la papelera. Intenta quitar la activa: el Bloc ignora el evento y la pantalla no cambia.' },
+  ];
+
+  function tile(c, s) {
+    var act = c.n === s.activeNumber;
+    return '<div class="pf-tile" data-act="sel" data-arg="' + c.n + '">' +
+      '<span class="av">' + DK.phone.esc(c.o.charAt(0)) + '</span>' +
+      '<span class="tx"><b>Tarjeta ' + c.n + '</b><small>' + DK.phone.esc(c.o) + (act ? ' · activa' : '') + '</small></span>' +
+      '<button class="x" data-act="del" data-arg="' + c.n + '" aria-label="Quitar ' + c.n + '">' + DK.phone.icon('del') + '</button>' +
+      '</div>';
+  }
+
+  DK.player({
+    mount: document.getElementById('app'),
+    ariaLabel: 'Simulación de Mis tarjetas con CardsBloc: un toque envía un evento, el Bloc emite un estado y BlocBuilder redibuja',
+    phases: PHASES,
+    wide: true,
+    code: { title: 'cards_bloc.dart', text: BLOC },
+    scene: function (svg, stage, api) {
+      return DK.phone({
+        stage: stage, api: api,
+        title: 'Mis tarjetas', height: 200,
+        className: 'CardsState',
+        init: { cards: CARDS, activeNumber: '1001' },
+        fields: [
+          { key: 'cards', type: 'List<TransitCard>', show: function (v) { return v.map(function (c) { return c.n; }).join(', '); } },
+          { key: 'activeNumber', type: 'String', show: function (v) { return "'" + v + "'"; } },
+        ],
+        panels: ['state'],
+        pipeline: ['Toque', 'add(evento)', 'emit(estado)', 'BlocBuilder', 'builder()', 'Pantalla'],
+        introNote: 'Un toque recorre este camino: evento, manejador, estado y BlocBuilder.',
+        hint: 'Toca una tarjeta o su papelera.',
+        tree: [
+          { id: 'prov', label: 'BlocProvider', sub: 'CardsBloc', d: 0 },
+          { id: 'screen', label: 'CardsScreen', d: 1 },
+          { id: 'bb', label: 'BlocBuilder', d: 2, state: true },
+          { id: 'bar', label: 'AppBar', d: 3 },
+          { id: 'list', label: 'ListView', d: 3 },
+          { id: 'form', label: 'NewCardForm', d: 3 },
+        ],
+        view: function (s) {
+          return '<p class="pf-label">Tarjeta activa: ' + s.activeNumber + '</p>' +
+            s.cards.map(function (c) { return tile(c, s); }).join('');
+        },
+        actions: {
+          sel: function (s, n) {
+            if (s.activeNumber === n) return { set: false, note: 'Esa ya es la activa: el estado nuevo sería igual al anterior.' };
+            s.activeNumber = n; return { set: true, code: [3, 7, 8, 9] };
+          },
+          del: function (s, n) {
+            if (n === s.activeNumber) return { set: false, code: [14, 15], note: 'Regla del Bloc: la tarjeta activa no se quita. No hubo emit, la pantalla sigue igual.' };
+            s.cards = s.cards.filter(function (c) { return c.n !== n; });
+            return { set: true, code: [17, 18, 19, 20] };
+          },
+        },
+      });
+    },
+    build: function () { return steps; },
+    intro: {
+      kicker: 'Entra un evento, sale un estado',
+      title: 'Mis tarjetas con CardsBloc',
+      text: 'Sigue un toque desde la pantalla hasta el Bloc y de vuelta: la vista envía un evento, el manejador emite un estado nuevo con copyWith y BlocBuilder lo dibuja.'
+    }
+  });
+})();
+</script>
+</body>
+</html>

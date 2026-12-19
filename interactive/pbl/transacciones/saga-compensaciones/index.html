@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saga con compensaciones</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-sequence.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+(function () {
+  var msg = function (from, to, label, kind, extra) { var m = { from: from, to: to, label: label, kind: kind }; for (var k in extra) m[k] = extra[k]; return m; };
+
+  var PH = ['Transacciones locales', 'Resultado'];
+  function build(o) {
+    var s = [];
+    var st = function (p, t, c, ms, a, b, d) { s.push({ phase: p, title: t, caption: c, msgs: ms, state: { orq: o.fallo && p ? 'compensando' : 'en curso', ped: a, inv: b, pag: d } }); };
+    st(0, 'Crear el pedido', 'Cada servicio tiene su propia base: el pedido se confirma en una transacción local.', [msg('orq', 'ped', 'crear pedido', 'data'), msg('ped', 'orq', 'PENDIENTE', 'ack')], 'pendiente', '—', '—');
+    st(0, 'Reservar inventario', 'Otra transacción local, en otro servicio. No hay un commit global.', [msg('orq', 'inv', 'reservar', 'data'), msg('inv', 'orq', 'reservado', 'ack')], 'pendiente', 'reservado', '—');
+    if (!o.fallo) {
+      st(0, 'Cobrar', 'El pago se aprueba.', [msg('orq', 'pag', 'cobrar', 'data'), msg('pag', 'orq', 'aprobado', 'ack')], 'pendiente', 'reservado', 'cobrado');
+      st(1, 'Confirmar el pedido', 'Todos los pasos salieron bien: el pedido pasa a aprobado.', [msg('orq', 'ped', 'aprobar', 'ctl')], 'aprobado', 'reservado', 'cobrado');
+    } else {
+      st(0, 'El pago se rechaza', 'Lo ya confirmado en Pedidos e Inventario no se puede deshacer con un ROLLBACK.', [msg('orq', 'pag', 'cobrar', 'data', { lost: true })], 'pendiente', 'reservado', 'rechazado');
+      st(1, 'Compensar el inventario', 'Una transacción nueva que deshace el efecto de negocio: liberar la reserva.', [msg('orq', 'inv', 'liberar', 'ctl'), msg('inv', 'orq', 'liberado', 'ack')], 'pendiente', 'liberado', 'rechazado');
+      st(1, 'Compensar el pedido', 'El pedido no se borra: queda cancelado, con su historia. Consistencia eventual.', [msg('orq', 'ped', 'cancelar', 'ctl')], 'cancelado', 'liberado', 'rechazado');
+    }
+    return s;
+  }
+  DK.player({ wide: true, mount: document.getElementById('app'), ariaLabel: 'Saga orquestada de un pedido con tres servicios y compensaciones si falla el pago', phases: PH,
+    scene: function (svg) { return DK.sequence({ svg: svg, trayCount: 0, idleState: '—', phases: PH,
+      actors: [{ id: 'orq', label: 'Orquestador', icon: 'gear' }, { id: 'ped', label: 'Pedidos', icon: 'server' }, { id: 'inv', label: 'Inventario', icon: 'database' }, { id: 'pag', label: 'Pagos', icon: 'coins' }] }); },
+    build: build,
+    toggles: [{ key: 'fallo', label: 'Simular que se rechaza el pago', affectsPhase: 0 }],
+    intro: { kicker: 'TRANSACCIÓN DISTRIBUIDA', title: 'Sin commit global', text: 'Recorre la saga y luego activa el rechazo del pago para ver las compensaciones.' } });
+
+})();
+</script>
+</body>
+</html>

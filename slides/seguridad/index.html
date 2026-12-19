@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gestión de seguridad — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+  <style>
+    /* tablas gráficas: matriz de privilegios, ataques y roles */
+    .gt { width: 100%; border-collapse: separate; border-spacing: 8px; font-size: 23px; color: #1e1b4b; margin: 0 !important; }
+    .gt th { font-size: 17px; letter-spacing: 1.5px; text-transform: uppercase; color: #64748b; font-weight: 800; text-align: left; padding: 4px 14px; border: 0 !important; background: transparent !important; }
+    .gt td { border: 0 !important; padding: 16px 18px; border-radius: 12px; background: #f4f4fb; font-weight: 700; vertical-align: middle; line-height: 1.3; }
+    .gt td.k { background: #1e1b4b; color: #fff; font-weight: 800; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 21px; }
+    .gt td.read { background: #e3f5ea; } .gt td.write { background: #e8e8fd; } .gt td.none { background: #f1f2f4; color: #88898C; }
+    .gt td.bad { background: #fdebe4; color: #c2410c; } .gt td.ok { background: #e3f5ea; color: #15803d; }
+    .gt td.c { text-align: center; }
+    .gt code { font-size: .92em; background: rgba(255,255,255,.7); padding: 1px 6px; border-radius: 5px; }
+    .gt td.k code { background: transparent; color: #fff; padding: 0; }
+    .gt .i { display: inline-flex; vertical-align: middle; margin-right: 10px; }
+    .legend { display: flex; gap: 22px; margin-top: 10px; font-size: 18px; font-weight: 700; color: #334155; }
+    .legend span::before { content: ''; display: inline-block; width: 18px; height: 18px; border-radius: 5px; margin-right: 8px; vertical-align: -3px; background: var(--c); }
+    .sqlbox { background: #1e1b4b; color: #e6edf3; border-radius: 16px; padding: 16px 20px; font-family: ui-monospace, Menlo, Consolas, monospace !important; font-size: 19px; line-height: 1.6; margin-top: 22px; white-space: pre; }
+    .sqlbox em { font-style: normal; color: #F5B83D; }
+    .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; }
+    .vs-card { border-radius: 20px; border: 3px solid var(--c); padding: 20px 22px; background: #fff; box-shadow: 0 14px 30px -18px var(--c); }
+    .vs-head { display: flex; align-items: center; gap: 12px; font-size: 28px; font-weight: 800; color: var(--c); margin-bottom: 14px; }
+    .vs-card .sqlbox { margin-top: 0; font-size: 21px; }
+    .vs-foot { margin-top: 18px; font-size: 23px; line-height: 1.45; color: #1e293b; }
+    .vs-foot code { font-size: .9em; background: #eef0fd; padding: 1px 6px; border-radius: 5px; }
+    .tile { min-height: 190px; padding: 24px 26px; } .tile-t { font-size: 27px; } .tile-b { font-size: 21px; }
+    .ask { font-size: 26px; margin-top: 24px; }
+    /* contenido HTML corto: centrado en el alto del escenario (no aplica al código ni a los gráficos SVG) */
+    .slide.vis .vis-stage:not(:has(> .two)):not(:has(> svg)) { display: flex; flex-direction: column; justify-content: center; }
+  </style>
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, T, R, Ci, at, chip, arrow, db, lock, gear, cross, check,
+  panel, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+// ── piezas propias de esta presentación ──
+const bar = (y, text, c = P.ink, bg = tint.yellow, x = 60, w = 1096) => R(x, y, w, 64, bg, { r: 18 }) + T(x + w / 2, y + 41, text, { size: 23, c, w: 800 });
+// persona: la cabeza más cerca del cuerpo que en la de escenas.js
+const person = (x, y, c = P.blue, s = 1) => at(x, y, s, Ci(0, -21, 18, c) + `<path d="M-32,40 C-32,-12 32,-12 32,40 Z" fill="${c}"/>`);
+// notas del orador (tecla S)
+const say = (slide, text) => slide.replace(/<\/section>\s*$/, `<aside class="notes">${text}</aside></section>`);
+const ic = (svg) => `<span class="i">${svg}</span>`;
+const okI = svgIcon(check(0, 0, .8), 40, 40), noI = svgIcon(cross(0, 0, .8), 40, 40);
+// tabla de la base: encabezado de color y columnas
+const tbl = (x, y, name, cols, c) => R(x, y, 200, 60 + cols.length * 34, '#fff', { r: 14, stroke: c, sw: 3 })
+  + R(x, y, 200, 46, c, { r: 14 }) + R(x, y + 30, 200, 16, c, { r: 0 })
+  + T(x + 100, y + 30, name, { size: 19, c: '#fff', w: 800 })
+  + cols.map((col, k) => T(x + 18, y + 80 + k * 34, col, { a: 'start', size: 17, c: P.text, w: 700 })).join('');
+const group = (x, y, s = 1, c = '#fff') => person(x - 16, y + 4, c, s * .7) + person(x + 16, y + 4, c, s * .7);
+
+const slides = [
+  // 1
+  say(icesi.titleSlideA('Gestión de seguridad', 'Transacciones como lógica de negocio <span class="slide-footer-tag">Semana 4 · Sesión 3</span>'),
+    'Sesión grupal. La lectura cubre dos capas de seguridad; el taller las aplica al MIO y luego al proyecto del equipo.'),
+
+  // 2
+  say(statement('¿Quién puede<br>hacer <em>qué</em>?', P.blue, 'Se responde en dos capas: el motor y la aplicación.'),
+    'Preguntar al grupo: si alguien obtiene la clave de conexión de la aplicación, ¿qué puede hacer hoy con la base del MIO? En la S1.4 la aplicación se conectaba con el dueño: puede hacer todo.'),
+
+  // 3 — dos capas
+  say(vis('Dos capas de seguridad',
+    person(70, 230, P.blue, 1.3) + T(70, 320, 'Ana', { size: 20 }) + T(70, 345, 'cajera', { size: 17, c: P.muted })
+    + arrow(120, 230, 165, 230, { wd: 4 })
+    + F(panel(175, 110, 400, 250, 'La aplicación · RBAC', P.purple)
+      + T(375, 210, '¿Ana puede', { size: 24, c: P.ink, w: 800 }) + T(375, 242, 'bloquear tarjetas?', { size: 24, c: P.ink, w: 800 })
+      + chip(375, 305, 'permiso: BLOCK_CARD', P.purple, { size: 18 }), 0, 'pop')
+    + F(arrow(580, 230, 650, 230, { wd: 4, label: 'mio_app', lx: 615, ly: 215, size: 16 }), 1)
+    + F(panel(660, 110, 400, 250, 'El motor · privilegios', P.blue)
+      + T(860, 210, '¿mio_app puede hacer', { size: 24, c: P.ink, w: 800 }) + T(860, 242, 'UPDATE en card?', { size: 24, c: P.ink, w: 800 })
+      + chip(860, 305, 'GRANT UPDATE (balance)', P.blue, { size: 18 }), 1, 'pop')
+    + F(arrow(1065, 230, 1100, 230, { wd: 4 }) + db(1150, 230, P.navy, .9, 'tablas'), 1, 'pop')
+    + F(bar(420, 'Una pregunta es sobre personas y acciones; la otra, sobre programas y tablas.'), 2)
+  , { kicker: 'Dos preguntas distintas' }),
+    'El motor solo ve a mio_app: no sabe qué persona está detrás. La aplicación sí sabe quién es Ana, pero si el motor deja hacer todo, un error o una inyección pasa por encima del RBAC. Por eso se usan las dos.'),
+
+  // 4
+  say(statement('El motor:<br><em>roles</em> y privilegios', P.purple, 'Qué puede hacer cada programa en cada tabla.'),
+    'Primera parte: lo que hace cumplir PostgreSQL, sin importar el código de la aplicación.'),
+
+  // 5 — usuarios y roles
+  say(vis('Usuarios y roles en PostgreSQL', tiles([
+    ['Usuario', 'Un rol con <code>LOGIN</code>: puede conectarse. <code>mio_app</code> es el de la aplicación y <code>mio_reports</code> el de los reportes.', P.blue, svgIcon(person(0, 6, '#fff', .8))],
+    ['Grupo', 'Un rol sin <code>LOGIN</code> que reúne privilegios. Con <code>GRANT reporting TO mio_reports</code>, el usuario los hereda.', P.purple, svgIcon(group(0, 6, 1))],
+    ['Dueño', 'Quien crea las tablas (<code>pbl</code>). Solo él puede borrarlas o cambiar su estructura. La aplicación nunca se conecta con él.', P.orange, svgIcon(lock(0, 4, '#fff', 1))],
+  ], 3) + FD('<div class="ask">En PostgreSQL, usuario y grupo son lo mismo: un rol, con o sin LOGIN.</div>', 3), { html: true, kicker: 'CREATE ROLE' }),
+    'Los roles son del servidor, no de una base. El atributo LOGIN es lo único que separa un usuario de un grupo. Crear roles exige CREATEROLE o ser superusuario; en el contenedor, pbl es superusuario porque así lo crea la imagen.'),
+
+  // 6 — GRANT y REVOKE
+  say(two('GRANT y REVOKE', codeSteps(`
+REVOKE ALL ON ALL TABLES IN SCHEMA public
+    FROM mio_app;
+
+GRANT SELECT ON card, route, trip, top_up TO mio_app;
+GRANT INSERT ON trip, top_up TO mio_app;
+GRANT UPDATE (balance, status) ON card TO mio_app;
+GRANT USAGE ON SEQUENCE trip_id_seq TO mio_app;`, '1-2|4-5|6|7', 'sql'), notes([
+    ['Partir de cero', '<code>REVOKE</code> quita los privilegios anteriores. Así el script se puede ejecutar más de una vez.'],
+    ['Por tabla', 'Lee las cuatro tablas y registra viajes y recargas. No tiene <code>DELETE</code>: un viaje registrado no se borra.'],
+    ['Por columna', 'Cambia el saldo y el estado de una tarjeta, pero no su número.'],
+    ['La secuencia', 'Sin <code>USAGE</code>, el <code>INSERT</code> falla: <code>permission denied for sequence trip_id_seq</code>. El <code>BIGSERIAL</code> toma el id de ahí.'],
+  ])),
+    'GRANT da, REVOKE quita. Los privilegios se dan sobre tablas, columnas, secuencias y la base misma (CONNECT). Lo que no se da explícitamente, no se tiene.'),
+
+  // 7 — mínimo privilegio
+  say(vis('Mínimo privilegio en el MIO', `
+    <table class="gt">
+      <tr><th>Tabla</th><th>mio_app (la aplicación)</th><th>mio_reports (los reportes)</th></tr>
+      <tr><td class="k">card</td><td class="write"><code>SELECT</code> · <code>UPDATE</code> de <code>balance</code> y <code>status</code></td><td class="read"><code>SELECT</code> solo de <code>id</code> y <code>status</code></td></tr>
+      <tr><td class="k">route</td><td class="read"><code>SELECT</code></td><td class="read"><code>SELECT</code></td></tr>
+      <tr><td class="k">trip, top_up</td><td class="write"><code>SELECT</code> · <code>INSERT</code></td><td class="read"><code>SELECT</code></td></tr>
+      <tr><td class="k">RBAC</td><td class="write"><code>SELECT</code> · escribe en <code>app_user</code> y <code>user_role</code></td><td class="none">Ninguno</td></tr>
+    </table>
+    <div class="legend"><span style="--c:#e3f5ea">solo lee</span><span style="--c:#e8e8fd">lee y escribe</span><span style="--c:#f1f2f4">nada</span></div>
+    ${FD('<div class="ask">Ningún rol tiene DELETE ni DROP. Y un SELECT * FROM card de mio_reports falla: pide el número.</div>', 0)}`,
+  { html: true, kicker: 'Solo lo que cada uno necesita' }),
+    'El principio de mínimo privilegio: cada rol recibe solo lo necesario para su trabajo. El tercer rol es el dueño, que ejecuta el DDL y nunca se usa desde la aplicación. En el taller, los privilegios de mio_reports los escriben los estudiantes, con una petición nueva sobre las tablas de RBAC.'),
+
+  // 8 — lo que detiene el motor
+  say(vis('Lo que detiene el motor y lo que no', `
+    <table class="gt">
+      <tr><th>Entrada inyectada en UnsafeSearch</th><th>Con el dueño</th><th>Con mio_app</th></tr>
+      <tr class="fragment" data-fragment-index="0"><td class="k">'; DROP TABLE trip; --</td><td class="bad">Se borra la tabla</td><td class="ok">${ic(okI)}must be owner</td></tr>
+      <tr class="fragment" data-fragment-index="0"><td class="k">'; DELETE FROM trip WHERE '1'='1</td><td class="bad">Se borran los viajes</td><td class="ok">${ic(okI)}permission denied</td></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="k">' OR '1'='1</td><td class="bad">Todas las tarjetas</td><td class="bad">${ic(noI)}Todas las tarjetas</td></tr>
+      <tr class="fragment" data-fragment-index="1"><td class="k">'; UPDATE card SET balance = 999999</td><td class="bad">Cambia el saldo</td><td class="bad">${ic(noI)}Cambia el saldo</td></tr>
+    </table>
+    ${FD('<div class="ask">Los privilegios limitan el daño. La inyección la evita el PreparedStatement.</div>', 2)}`,
+  { html: true, kicker: 'La búsqueda insegura de la S1.4' }),
+    'Las dos últimas siguen funcionando porque la aplicación sí necesita leer tarjetas y cambiar saldos. Lo que la aplicación no necesita hacer, un atacante tampoco puede hacerlo a través de ella. Las defensas se suman: ninguna reemplaza a las otras.'),
+
+  // 9
+  say(statement('El motor no sabe<br>quién es <em>Ana</em>', P.orange, 'Toda la aplicación entra como mio_app. A las personas las controla el RBAC.'),
+    'Segunda parte: control de acceso basado en roles (RBAC), a nivel de aplicación.'),
+
+  // 10 — las cinco tablas
+  say(vis('Usuarios, roles y permisos',
+    tbl(20, 40, 'app_user', ['id', 'username', 'password_hash', 'active'], P.blue)
+    + arrow(225, 120, 255, 120, { wd: 4, c: P.gray1 })
+    + tbl(262, 40, 'user_role', ['user_id', 'role_id'], P.blue)
+    + arrow(467, 120, 497, 120, { wd: 4, c: P.gray1 })
+    + tbl(504, 40, 'app_role', ['id', 'code', 'name'], P.purple)
+    + arrow(709, 120, 739, 120, { wd: 4, c: P.gray1 })
+    + tbl(746, 40, 'role_permission', ['role_id', 'permission_id'], P.purple)
+    + arrow(951, 120, 981, 120, { wd: 4, c: P.gray1 })
+    + tbl(988, 40, 'permission', ['id', 'code', 'description'], P.purple)
+    + F(chip(120, 300, 'ana', P.blue, { w: 150 }) + arrow(200, 300, 520, 300, { wd: 4, c: P.blue })
+      + chip(606, 300, 'CASHIER', P.purple, { w: 170 }) + arrow(696, 300, 1000, 300, { wd: 4, c: P.purple })
+      + chip(1088, 300, 'TOP_UP_CARD', P.purple, { w: 210, size: 17 }), 0, 'pop')
+    + F(bar(400, 'Un permiso es una acción del negocio: BLOCK_CARD, no ADMIN_ACCESS.'), 1)
+  , { kicker: 'Cinco tablas' }),
+    'app_user se llama así porque user es palabra reservada; app_role, para no confundirla con los roles del motor. Las dos tablas puente tienen llave primaria compuesta. Un usuario puede tener varios roles y un rol varios permisos. En azul, las personas; en morado, el catálogo: se retoma en dos diapositivas.'),
+
+  // 11 — la matriz
+  say(vis('La matriz rol × permiso', `
+    <table class="gt">
+      <tr><th>Rol</th><th>TOP_UP_CARD</th><th>BLOCK_CARD</th><th>VIEW_REPORTS</th><th>MANAGE_USERS</th></tr>
+      <tr><td class="k">CASHIER</td><td class="c">${okI}</td><td class="c none"></td><td class="c none"></td><td class="c none"></td></tr>
+      <tr><td class="k">SUPERVISOR</td><td class="c">${okI}</td><td class="c">${okI}</td><td class="c">${okI}</td><td class="c none"></td></tr>
+      <tr><td class="k">ADMIN</td><td class="c none"></td><td class="c none"></td><td class="c">${okI}</td><td class="c">${okI}</td></tr>
+    </table>
+    ${FD('<div class="ask">El administrador crea usuarios, pero no opera tarjetas.</div>', 0)}
+    ${FD('<div class="ask" style="color:#865CF0">¿Y si mañana el cajero también bloquea? Una fila en role_permission.</div>', 1)}`,
+  { html: true, kicker: 'Los roles del MIO' }),
+    'Separación de funciones: quien da permisos no los usa. Si el administrador pudiera bloquear, podría darse un permiso y usarlo sin que nadie más intervenga. Los usuarios y roles del MIO son supuestos de trabajo del curso, no datos reales de MetroCali.'),
+
+  // 12 — quién cambia cada tabla
+  say(vis('Quién cambia cada tabla', tiles([
+    ['El catálogo', '<code>permission</code>, <code>app_role</code>, <code>role_permission</code>. Cambia cuando cambia el código: un permiso sin verificación no protege nada. Lo cambia <b>el dueño</b>, con un script versionado.', P.purple],
+    ['Las personas', '<code>app_user</code>, <code>user_role</code>. Cambian mientras el sistema funciona: alguien entra, cambia de cargo o se va. Lo hace <b>mio_app</b>, cuando lo pide alguien con <code>MANAGE_USERS</code>.', P.blue],
+  ], 2) + FD(`<div class="sqlbox">GRANT SELECT ON app_user, app_role, permission, role_permission, user_role TO mio_app;
+GRANT INSERT, UPDATE (full_name, active) ON app_user TO mio_app;
+GRANT INSERT, DELETE ON user_role TO mio_app;</div>`, 2), { html: true, kicker: 'Dos grupos, dos vías' }),
+    'mio_app no escribe en el catálogo: ni la aplicación ni una inyección a través de ella pueden crear un permiso o dárselo a un rol. Tampoco borra usuarios: los desactiva, y conservan su historial. En el taller, AssignRole asigna roles desde la aplicación.'),
+
+  // 13 — el hash
+  say(vis('La clave se guarda como hash',
+    chip(110, 110, 'clave-ana', P.blue, { w: 180, size: 20 })
+    + arrow(205, 110, 395, 110, { wd: 5 })
+    + R(405, 40, 290, 140, P.purple, { r: 20 }) + gear(470, 110, '#fff', .8)
+    + T(600, 98, 'bcrypt', { size: 26, c: '#fff', w: 900 }) + T(600, 128, 'costo 12 · sal', { size: 17, c: '#fff', w: 700 })
+    + arrow(705, 110, 790, 110, { wd: 5, c: P.purple })
+    + R(800, 78, 400, 64, P.ink, { r: 14 }) + T(1000, 118, '$2a$12$qbn0ap2f9KHPeLyl…', { size: 19, c: P.sun, w: 800 })
+    + F(arrow(1000, 155, 120, 155, { wd: 4, c: P.orange, dash: true, k: -40 }) + cross(560, 205, 1) + T(560, 255, 'no se invierte', { size: 19, c: P.errDark, w: 800 }), 0)
+    + F(panel(20, 290, 580, 190, 'Lento a propósito', P.blue)
+      + T(310, 380, 'Iniciar sesión: un hash, nadie lo nota.', { size: 20, c: P.text })
+      + T(310, 412, 'Atacar la tabla: un hash por cada intento.', { size: 20, c: P.text })
+      + T(310, 452, 'Cada punto de costo duplica el trabajo.', { size: 20, c: P.ink, w: 800 }), 1, 'pop')
+    + F(panel(620, 290, 580, 190, 'Sal aleatoria', P.green)
+      + T(910, 380, 'La misma clave, en dos usuarios,', { size: 20, c: P.text })
+      + T(910, 412, 'da dos hashes distintos.', { size: 20, c: P.text })
+      + T(910, 452, 'Copiar la tabla no da las claves.', { size: 20, c: P.ink, w: 800 }), 2, 'pop')
+  , { kicker: 'password_hash, nunca la clave' }),
+    'OWASP recomienda para bcrypt un costo de 10 o más; el taller usa 12. Con costo 12, cada cálculo tarda una fracción de segundo. Algoritmos más nuevos, como Argon2id, siguen la misma idea. Verificar: BCrypt.verifyer().verify(clave, hash) recalcula con la sal guardada en el hash y compara.'),
+
+  // 14 — autenticar antes de autorizar
+  say(two('Autenticar antes de autorizar', codeSteps(`
+if (!new Authentication().login(username, password)) {
+    System.out.println("Usuario o clave incorrectos");
+    return;
+}
+
+try {
+    new Authorization().require(username, Permission.BLOCK_CARD);
+} catch (AccessDeniedException e) {
+    System.out.println(e.getMessage());
+    return;
+}
+
+new CardQueries().block(number);`, '1-4|6-11|13', 'java'), notes([
+    ['¿Quién es?', 'Compara la clave con el hash bcrypt de un usuario activo. El mismo mensaje si el usuario no existe, está inactivo o la clave no coincide: no se revela cuál falló.'],
+    ['¿Puede?', '<code>require</code> busca el camino usuario → rol → permiso. Si no lo encuentra, niega. Se niega por omisión.'],
+    ['Actuar', 'Solo aquí cambia algo en la base. Si una verificación falla, no se abre ninguna transacción.'],
+  ])),
+    'Es el orden de BlockCard en el taller. La verificación va en el backend: ocultar el botón en la interfaz no protege, porque cualquiera puede enviar la petición directamente.'),
+
+  // 15 — permisos, no roles
+  say(vis('Preguntar por permisos, no por roles', `
+    <div class="vs">
+      ${FD(`<div class="vs-card" style="--c:#E9683B"><div class="vs-head">${noI}Por rol</div>
+        <div class="sqlbox">if (role.equals("SUPERVISOR")) {
+    cardQueries.block(number);
+}</div>
+        <div class="vs-foot">Si el cajero también debe bloquear: <b>cambiar el código</b>, probarlo y desplegarlo.</div></div>`, 0, 'pop')}
+      ${FD(`<div class="vs-card" style="--c:#4CB979"><div class="vs-head">${okI}Por permiso</div>
+        <div class="sqlbox">authorization.require(
+    username, Permission.BLOCK_CARD);
+cardQueries.block(number);</div>
+        <div class="vs-foot">Si el cajero también debe bloquear: <b>una fila</b> en <code>role_permission</code>. El código no cambia.</div></div>`, 1, 'pop')}
+    </div>`, { html: true, kicker: 'El código no conoce los roles' }),
+    'Los roles cambian con la organización; las acciones del negocio cambian poco. Por eso el código pregunta por la acción. Los permisos se nombran como acciones: APPROVE_ORDER, no ADMIN_ACCESS.'),
+
+  // 16 — taller
+  say(vis('Taller: restringir tablas', tiles([
+    ['Parte 1 · El MIO', 'Crecer el DDL con las tablas de RBAC, <code>security.sql</code>, comprobar privilegios, iniciar sesión con bcrypt y proteger <code>BlockCard</code>.', P.blue],
+    ['Lo escriben ustedes', 'Los privilegios de <code>mio_reports</code> y la clase <code>AssignRole</code>, con pistas. Antes de ejecutar, cada caso lleva su predicción.', P.purple],
+    ['Parte 2 · Su proyecto', 'La matriz de roles y permisos, el DDL de RBAC, el rol del motor y dos acciones protegidas.', P.green],
+  ], 3) + FD('<div class="ask">Los pasos están en la página de la sesión, pestaña Taller.</div>', 3), { html: true, kicker: 'Trabajo grupal' }),
+    'Cambiar y restablecer la clave no se hacen en el taller: quedan como tareas del proyecto del curso, al final de la pestaña Taller.'),
+
+  // 17 — para llevar
+  say(vis('Para llevar', tiles([
+    ['Dos capas', 'El motor limita qué hace cada programa; el RBAC, qué hace cada persona.', P.blue],
+    ['Mínimo privilegio', 'Por tabla y por columna. La aplicación nunca entra como dueño.', P.purple],
+    ['Claves como hash', 'bcrypt: lento a propósito y con sal. La clave no se guarda.', P.green],
+    ['Autenticar, autorizar, actuar', 'En ese orden, en el backend, preguntando por permisos y no por roles.', P.orange],
+  ], 2), { html: true }),
+    'Cierre: lo que limita el motor no depende de que el código esté bien escrito; lo que controla el RBAC sí. Por eso se usan las dos capas.'),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

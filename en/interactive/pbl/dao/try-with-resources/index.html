@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>try-with-resources: abrir, usar y cerrar</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-sequence.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* ClienteCrud.buscar abre tres recursos (Connection, PreparedStatement, ResultSet), los usa y try-with-resources los cierra en
+   orden inverso. Con el interruptor, mapear() pide una columna que no existe: los tres se cierran igual y después corre el catch.
+   DK.sequence con el código sincronizado (las dos variantes tienen las mismas líneas). Solo DATOS. */
+(function () {
+  var PH = ['Abrir', 'Usar', 'Cerrar'];
+  var lineas = function (falla) { return [
+    'public Optional<Cliente> buscar(String documento) {',
+    '    String sql = "SELECT documento, nombre, email FROM cliente WHERE documento = ?";',
+    '    try (Connection con = dataSource.getConnection();',
+    '         PreparedStatement ps = con.prepareStatement(sql)) {',
+    '        ps.setString(1, documento);',
+    '        try (ResultSet rs = ps.executeQuery()) {',
+    '            return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();',
+    '        }',
+    '    } catch (SQLException e) {',
+    '        throw new DataAccessException("No se pudo buscar el cliente " + documento, e);',
+    '    }',
+    '}',
+    '',
+    'private Cliente mapear(ResultSet rs) throws SQLException {',
+    falla ? '    return new Cliente(rs.getString("documento"), rs.getString("nombre"), rs.getString("correo"));'
+          : '    return new Cliente(rs.getString("documento"), rs.getString("nombre"), rs.getString("email"));',
+    '}']; };
+  var msg = function (from, to, label, kind) { return { from: from, to: to, label: label, kind: kind }; };
+
+  function build(o) {
+    var f = !!o.falla, s = [];
+    var st = function (p, t, c, ms, state, code) { s.push({ phase: p, title: t, caption: c, msgs: ms, state: state, code: code }); };
+    st(0, 'Abrir la conexión', 'getConnection() le pide al DataSource una conexión. En el servidor, eso es un proceso de PostgreSQL reservado para ti.',
+      [msg('dao', 'con', 'getConnection()', 'ctl')], { dao: 'buscar("1001")', con: 'abierta' }, [3]);
+    st(0, 'Preparar la sentencia', 'prepareStatement(sql) crea la sentencia con su ?. Es el segundo recurso del paréntesis del try.',
+      [msg('dao', 'ps', 'prepareStatement(sql)', 'ctl')], { ps: 'abierto' }, [4]);
+    st(0, 'Ejecutar la consulta', 'setString pone "1001" en el ?. executeQuery() devuelve un ResultSet: el tercer recurso, en su propio try.',
+      [msg('dao', 'ps', 'setString(1, "1001")', 'data'), msg('ps', 'rs', 'executeQuery()', 'ctl')], { rs: 'abierto' }, [5, 6]);
+    st(1, 'Leer la fila', 'rs.next() avanza a la primera fila. Hay una: la de Ana.',
+      [msg('dao', 'rs', 'next()', 'ctl'), msg('rs', 'dao', 'true', 'ack')], {}, [7]);
+    if (!f) {
+      st(1, 'Convertirla en un Cliente', 'mapear(rs) lee las tres columnas por su nombre y crea el objeto. El return queda listo, pero antes de salir hay que cerrar.',
+        [msg('dao', 'rs', 'getString(...) x3', 'data'), msg('rs', 'dao', 'Ana', 'ack')], { dao: 'return listo' }, [7, 15]);
+    } else {
+      st(1, 'mapear() falla', 'rs.getString("correo") pide una columna que no existe: SQLException "The column name correo was not found in this ResultSet".',
+        [msg('dao', 'rs', 'getString("correo")', 'data'), msg('rs', 'dao', 'SQLException', 'ack')], { dao: 'SQLException' }, [15]);
+    }
+    st(2, 'Cerrar el ResultSet', 'Al salir del try interior (por el return' + (f ? ' o, como ahora, por la excepción' : '') + '), Java llama rs.close(). Es el último que se abrió.',
+      [msg('dao', 'rs', 'close()', 'ctl')], { rs: 'cerrado' }, [8]);
+    st(2, 'Cerrar la sentencia y la conexión', 'Al salir del try exterior se cierran los del paréntesis en orden inverso: primero ps y después con. El proceso del servidor queda libre.',
+      [msg('dao', 'ps', 'close()', 'ctl'), msg('dao', 'con', 'close()', 'ctl')], { ps: 'cerrado', con: 'cerrada' }, [9]);
+    if (!f) {
+      st(2, 'Devolver el resultado', 'Con los tres recursos cerrados, buscar devuelve Optional.of(Ana). No hubo que escribir ningún close().',
+        [], { dao: 'Optional.of(Ana)' }, [7]);
+    } else {
+      st(2, 'Ahora sí, el catch', 'Con todo cerrado, la excepción llega al catch, que la envuelve en una DataAccessException. Ninguna conexión quedó abierta.',
+        [], { dao: 'DataAccessException' }, [9, 10]);
+    }
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'ClienteCrud.buscar abre una conexión, una sentencia y un resultado, y try-with-resources los cierra en orden inverso, también cuando hay una excepción',
+    phases: PH,
+    scene: function (svg) { return DK.sequence({ svg: svg, width: 560, margin: 70, trayCount: 0, idleState: 'sin abrir', phases: PH,
+      actors: [{ id: 'dao', label: 'ClienteCrud', icon: 'classbox' }, { id: 'con', label: 'Connection', icon: 'plug' },
+               { id: 'ps', label: 'PreparedStatement', icon: 'filecode' }, { id: 'rs', label: 'ResultSet', icon: 'file' }] }); },
+    build: build,
+    code: function (o) { return { title: 'ClienteCrud.java', text: lineas(!!o.falla).join('\n') }; },
+    toggles: [{ key: 'falla', label: 'mapear() pide una columna que no existe', affectsPhase: 1 }],
+    intro: { kicker: 'TRES RECURSOS · UN TRY', title: 'try-with-resources: abrir, usar y cerrar',
+      text: 'Sigue el orden en que se abren y se cierran los recursos. Luego haz que mapear() falle y compara.' },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 328" width="100%" role="img" aria-labelledby="j2-ttl j2-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="j2-ttl">La URL de conexión</title>
+  <desc id="j2-dsc">La URL jdbc:postgresql://localhost:5432/mio dividida en partes: jdbc es el protocolo, postgresql el motor que elige el driver, localhost el servidor, 5432 el puerto y mio la base de datos.</desc>
+  <defs>
+    <style>
+      svg { --bg:#12141C; --surface:#1B1E29; --ink:#EDEFF5; --ink-2:#B9BFD0; --ink-3:#868DA3; --line:#333849; --indigo-s:#1E2440; --indigo-b:#4E5A9E; --indigo-t:#A9B6FF; --teal-s:#12312F; --teal-b:#2F7A72; --teal-t:#6FD8CB; --amber-s:#332715; --amber-b:#8A6620; --amber-t:#F2C069; --rose-s:#361A21; --rose-b:#8E4657; --rose-t:#FF9DAF; --violet-s:#2A1D3C; --violet-b:#6B4C99; --violet-t:#CFA8F5; --green-s:#1B2E1A; --green-b:#487C43; --green-t:#98D98D; --slate-s:#232734; --slate-b:#464D5F; --slate-t:#AEB6C6; }
+      .card{stroke-width:1.5;} .cont{fill:none;stroke:var(--line);stroke-width:1.25;stroke-dasharray:6 5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{font-size:14px;font-weight:600;}
+      .nb{fill:var(--ink-2);font-size:11.5px;}
+      .lbl{fill:var(--ink-3);font-size:11px;font-weight:500;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .chip{fill:#12141C;font-size:11px;font-weight:700;}
+      .foot{fill:var(--ink-3);font-size:11px;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .link{fill:none;stroke-width:1.75;}
+      .dash{stroke-dasharray:6 5;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .f-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .f-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .f-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .f-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .f-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .f-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .f-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);}
+      .title{font-size:25px;} .sub{font-size:15.5px;} .h{font-size:13px;} .nt{font-size:17px;} .nb{font-size:15px;} .lbl{font-size:13px;} .foot{font-size:14px;} .big{font-size:19px;font-weight:700;} .url{font-size:40px;font-weight:700;}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker>
+    <marker id="tri-indigo" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--indigo-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker>
+    <marker id="tri-teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--teal-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker>
+    <marker id="tri-amber" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--amber-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker>
+    <marker id="tri-rose" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--rose-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker>
+    <marker id="tri-violet" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--violet-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker>
+    <marker id="tri-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--green-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <marker id="tri-slate" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--slate-t)" stroke-width="1.5"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.5"/></filter>
+  </defs>
+  <rect width="1000" height="328" rx="16" style="fill:var(--bg)"/>
+  <text class="title" x="32" y="52">La URL de conexión</text>
+  <text class="sub" x="32" y="80">Le dice a DriverManager qué driver usar y dónde está la base de datos.</text>
+  <text class="url mono t-slate" x="68" y="170" textLength="96" lengthAdjust="spacingAndGlyphs">jdbc</text>
+  <path class="link s-slate" d="M71,190 v8 H161 v-8" stroke-width="2"/>
+  <line class="s-slate" x1="116.0" y1="198" x2="116.0" y2="210" stroke-width="2"/>
+  <text class="nt t-slate" x="116.0" y="234" text-anchor="middle">protocolo</text>
+  <text class="nb" x="116.0" y="256" text-anchor="middle">siempre jdbc</text>
+  <text class="url mono ink3" x="164" y="170" textLength="24" lengthAdjust="spacingAndGlyphs">:</text>
+  <text class="url mono t-violet" x="188" y="170" textLength="240" lengthAdjust="spacingAndGlyphs">postgresql</text>
+  <path class="link s-violet" d="M191,190 v8 H425 v-8" stroke-width="2"/>
+  <line class="s-violet" x1="308.0" y1="198" x2="308.0" y2="210" stroke-width="2"/>
+  <text class="nt t-violet" x="308.0" y="234" text-anchor="middle">motor</text>
+  <text class="nb" x="308.0" y="256" text-anchor="middle">elige el driver</text>
+  <text class="url mono ink3" x="428" y="170" textLength="72" lengthAdjust="spacingAndGlyphs">://</text>
+  <text class="url mono t-indigo" x="500" y="170" textLength="216" lengthAdjust="spacingAndGlyphs">localhost</text>
+  <path class="link s-indigo" d="M503,190 v8 H713 v-8" stroke-width="2"/>
+  <line class="s-indigo" x1="608.0" y1="198" x2="608.0" y2="210" stroke-width="2"/>
+  <text class="nt t-indigo" x="608.0" y="234" text-anchor="middle">servidor</text>
+  <text class="nb" x="608.0" y="256" text-anchor="middle">dónde corre</text>
+  <text class="url mono ink3" x="716" y="170" textLength="24" lengthAdjust="spacingAndGlyphs">:</text>
+  <text class="url mono t-green" x="740" y="170" textLength="96" lengthAdjust="spacingAndGlyphs">5432</text>
+  <path class="link s-green" d="M743,190 v8 H833 v-8" stroke-width="2"/>
+  <line class="s-green" x1="788.0" y1="198" x2="788.0" y2="210" stroke-width="2"/>
+  <text class="nt t-green" x="788.0" y="234" text-anchor="middle">puerto</text>
+  <text class="nb" x="788.0" y="256" text-anchor="middle">de PostgreSQL</text>
+  <text class="url mono ink3" x="836" y="170" textLength="24" lengthAdjust="spacingAndGlyphs">/</text>
+  <text class="url mono t-amber" x="860" y="170" textLength="72" lengthAdjust="spacingAndGlyphs">mio</text>
+  <path class="link s-amber" d="M863,190 v8 H929 v-8" stroke-width="2"/>
+  <line class="s-amber" x1="896.0" y1="198" x2="896.0" y2="210" stroke-width="2"/>
+  <text class="nt t-amber" x="896.0" y="234" text-anchor="middle">base</text>
+  <text class="nb" x="896.0" y="256" text-anchor="middle">la del caso</text>
+  <text class="foot" x="500" y="304" text-anchor="middle">Con MySQL sería jdbc:mysql://localhost:3306/mio: cambian el motor y el puerto.</text>
+</svg>

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Write skew: los buses de reserva del patio</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Anomalía "write skew" en el caso MIO (regla supuesta del curso): en el patio siempre debe quedar al menos un bus de
+   reserva. Dos reguladores, cada uno en su transacción, cuentan 2 reservas y despachan un bus distinto. Escriben filas
+   distintas, así que nadie bloquea a nadie: en Read Committed y en Repeatable Read (snapshot) quedan 0 reservas;
+   en Serializable, PostgreSQL aborta una con error 40001. Escena libre DK.canvas. Solo DATOS. */
+(function () {
+  var LEVELS = ['Read Committed (por defecto)', 'Repeatable Read', 'Serializable'];
+  var items = [
+    { id: 'patio', type: 'zone', shape: 'round', x: 400, y: 34, w: 260, h: 236, rx: 18, label: 'Patio', sub: 'regla: al menos 1 bus de reserva', lx: 416, ly: 60 },
+    { id: 'r1', type: 'node', icon: 'user', x: 200, y: 80, size: 42, label: 'Regulador 1', sub: 'transacción 1' },
+    { id: 'r2', type: 'node', icon: 'user', x: 200, y: 210, size: 42, label: 'Regulador 2', sub: 'transacción 2' },
+    { id: 'b1', type: 'node', icon: 'bus', x: 470, y: 178, size: 44, label: 'Bus 1', sub: 'reserva' },
+    { id: 'b2', type: 'node', icon: 'bus', x: 590, y: 178, size: 44, label: 'Bus 2', sub: 'reserva' },
+    { id: 'cnt', type: 'tag', x: 530, y: 112, w: 160, text: 'en reserva: 2' },
+  ];
+
+  function build(o) {
+    var lv = o.nivel || 0, s = [];
+    s.push({ phase: 0, title: 'Una regla entre varias filas', focus: ['patio', 'cnt'],
+      caption: 'Regla del patio: siempre debe quedar al menos un bus de reserva. No es una restricción de una fila: depende de cuántas filas cumplen una condición.' });
+    s.push({ phase: 1, title: 'Los dos cuentan las reservas', focus: ['r1', 'r2', 'cnt'],
+      badge: { r1: { text: 've 2', tone: 'ctl' }, r2: { text: 've 2', tone: 'ctl' } },
+      links: [{ from: 'r1', to: 'cnt', kind: 'dep', curve: -6 }, { from: 'r2', to: 'cnt', kind: 'dep', curve: 10 }],
+      caption: 'Al mismo tiempo, cada regulador ejecuta SELECT count(*) … WHERE estado = \'RESERVA\' en su transacción. Los dos ven 2: «hay de sobra, puedo despachar uno».' });
+    s.push({ phase: 1, title: 'Cada uno despacha un bus distinto', focus: ['b1', 'b2'], state: { b1: 'warn', b2: 'warn' }, sub: { b1: 'a la ruta T31', b2: 'a la ruta E21' },
+      badge: { b1: { text: 'lo despacha R1', tone: 'ctl', pos: 'bottom' }, b2: { text: 'lo despacha R2', tone: 'ctl', pos: 'bottom' } },
+      caption: 'El regulador 1 cambia el bus 1 y el regulador 2 cambia el bus 2. Son filas distintas: no hay bloqueo de fila y nadie espera a nadie.' });
+    if (lv < 2) {
+      s.push({ phase: 2, title: 'El patio quedó sin reservas', focus: ['cnt', 'patio'], state: { patio: 'err', cnt: 'err', b1: 'ghost', b2: 'ghost' },
+        sub: { b1: 'a la ruta T31', b2: 'a la ruta E21' }, text: { cnt: 'en reserva: 0' },
+        caption: lv === 0
+          ? 'Las dos confirman. Cada transacción respetó la regla con lo que leyó; juntas, la rompen. Esta anomalía se llama write skew.'
+          : 'Repeatable Read tampoco lo evita: en PostgreSQL cada transacción trabaja sobre su propia foto (snapshot) y las dos escribieron filas distintas, así que no hay conflicto que detectar.' });
+    } else {
+      s.push({ phase: 2, title: 'PostgreSQL aborta una', focus: ['r2', 'b2'], state: { r2: 'err', b1: 'ghost', b2: 'ok' },
+        sub: { b1: 'a la ruta T31', b2: 'reserva' }, text: { cnt: 'en reserva: 1' },
+        badge: { r2: { text: 'ERROR 40001', tone: 'err' } },
+        caption: 'En Serializable, PostgreSQL detecta que cada una leyó lo que la otra cambió. La primera en confirmar gana; la otra falla con 40001 y su cambio se deshace.' });
+      s.push({ phase: 2, title: 'Reintentar y volver a decidir', focus: ['r2', 'cnt'], state: { cnt: 'ok', b1: 'ghost', b2: 'ok' },
+        sub: { b1: 'a la ruta T31', b2: 'reserva' }, text: { cnt: 'en reserva: 1' },
+        badge: { r2: { text: 've 1: no despacha', tone: 'ok' } },
+        caption: 'El código atrapa el 40001 y repite la transacción completa: ahora cuenta 1 y no despacha. La regla se cumple sin que nadie la escriba como restricción.' });
+    }
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Write skew: dos reguladores despachan a la vez los dos buses de reserva del patio, según el nivel de aislamiento',
+    phases: ['La regla', 'Concurrencia', 'Resultado'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 820, height: 290, trail: 'step', items: items }); },
+    toggles: [{ key: 'nivel', type: 'select', label: 'Aislamiento', options: LEVELS, value: 0, restart: 'first' }],
+    build: build,
+    intro: { kicker: 'CASO MIO · REGLA SUPUESTA DEL CURSO', title: 'Los buses de reserva del patio',
+      text: 'Recorre la escena con cada nivel de aislamiento. ¿Con cuál se cumple la regla?' },
+  });
+})();
+</script>
+</body>
+</html>

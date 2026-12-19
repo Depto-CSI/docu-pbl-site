@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autocommit: una venta que queda a medias</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* La misma venta (descontar stock y registrar el pedido) con tres formas de poner los límites: autocommit (cada escritura es
+   su propia transacción), una transacción por método del DAO (igual, con otro nombre) y una transacción en el servicio (una
+   sola caja alrededor de las dos). Lo que enseña es cuántas cajas rodean las operaciones. Escena libre DK.canvas. Solo DATOS. */
+(function () {
+  var MODES = ['Autocommit', 'Una transacción por método del DAO', 'Una transacción en el servicio'];
+  var items = [
+    { id: 'zAll', type: 'zone', shape: 'round', x: 150, y: 62, w: 300, h: 236, rx: 18, label: 'Transacción del servicio', lx: 166, ly: 88, hidden: true },
+    { id: 'z1a', type: 'zone', shape: 'round', x: 172, y: 104, w: 256, h: 78, rx: 14, label: 'autocommit: se confirma sola', lx: 186, ly: 126, hidden: true },
+    { id: 'z2a', type: 'zone', shape: 'round', x: 172, y: 196, w: 256, h: 78, rx: 14, label: 'autocommit: se confirma sola', lx: 186, ly: 218, hidden: true },
+    { id: 'z1b', type: 'zone', shape: 'round', x: 172, y: 104, w: 256, h: 78, rx: 14, label: 'transacción de descontarStock()', lx: 186, ly: 126, hidden: true },
+    { id: 'z2b', type: 'zone', shape: 'round', x: 172, y: 196, w: 256, h: 78, rx: 14, label: 'transacción de guardar()', lx: 186, ly: 218, hidden: true },
+    { id: 'svc', type: 'node', icon: 'gear', x: 70, y: 190, size: 50, label: 'Servicio', sub: 'vender(2)' },
+    { id: 'op1', type: 'tag', x: 300, y: 152, w: 190, text: 'descontar 2 del stock' },
+    { id: 'op2', type: 'tag', x: 300, y: 244, w: 190, text: 'registrar el pedido' },
+    { id: 'db', type: 'node', icon: 'database', x: 630, y: 70, size: 50, label: 'Base de datos' },
+    { id: 'vs', type: 'tag', x: 630, y: 152, w: 150, text: 'stock: 5' },
+    { id: 'vp', type: 'tag', x: 630, y: 244, w: 150, text: 'pedidos: 0' },
+    { id: 'res', type: 'tag', x: 360, y: 340, w: 640, text: '…', hidden: true },
+  ];
+
+  function build(o) {
+    var m = o.modo || 0, one = m === 2, s = [];
+    // una zona por modo con su rótulo fijo (el rótulo de una zona no cambia por paso): se muestran solo las del modo elegido
+    var ZONES = [['z1a', 'z2a'], ['z1b', 'z2b'], ['zAll']];
+    var zones = ZONES[m];
+    var hideZ = [].concat.apply([], ZONES).filter(function (z) { return zones.indexOf(z) < 0; });
+    var base = function (x) { x.show = zones.concat(x.show || []); x.hide = hideZ.concat(x.hide || []); return x; };
+
+    s.push(base({ phase: 0, title: one ? 'Una caja alrededor de toda la venta' : 'Una caja por cada escritura', focus: zones,
+      caption: m === 0 ? 'Con autocommit, cada sentencia es su propia transacción: se confirma sola en cuanto termina.'
+        : m === 1 ? 'Cada método del DAO abre su transacción y la confirma. Cada método está protegido, pero la venta completa no.'
+        : 'El servicio abre una sola transacción que rodea las dos escrituras. La venta se confirma o se deshace completa.' }));
+
+    s.push(base({ phase: 1, title: 'Descontar el stock', focus: ['op1', 'vs'], state: { vs: one ? 'warn' : 'ok' },
+      text: { vs: one ? 'stock: 3 (pendiente)' : 'stock: 3 (confirmado)' },
+      links: [{ from: 'svc', to: 'op1', kind: 'data', curve: -8 }, { from: 'op1', to: 'vs', kind: 'data' }],
+      caption: one ? 'El cambio queda pendiente dentro de la transacción del servicio: todavía se puede deshacer.'
+        : 'Su caja ya se cerró: el descuento quedó confirmado y es definitivo.' }));
+
+    var vs1 = { vs: one ? 'warn' : 'ok' };
+    if (!o.fallo) {
+      s.push(base({ phase: 1, title: 'Registrar el pedido', focus: ['op2', 'vp'], state: Object.assign({ vp: one ? 'warn' : 'ok' }, vs1),
+        text: { vs: one ? 'stock: 3 (pendiente)' : 'stock: 3 (confirmado)', vp: one ? 'pedidos: 1 (pendiente)' : 'pedidos: 1 (confirmado)' },
+        links: [{ from: 'svc', to: 'op2', kind: 'data', curve: 8 }, { from: 'op2', to: 'vp', kind: 'data' }],
+        caption: 'El segundo paso también funciona.' }));
+      s.push(base({ phase: 2, title: one ? 'Confirmar la venta' : 'Salió bien… esta vez', focus: ['res'], show: ['res'],
+        state: Object.assign({ vs: 'ok', vp: 'ok', res: 'ok' }, one ? { zAll: 'ok' } : {}), text: { vs: 'stock: 3', vp: 'pedidos: 1', res: 'stock: 3 · pedidos: 1 · consistente' },
+        caption: one ? 'COMMIT: los dos cambios se vuelven permanentes a la vez.' : 'Sin fallos, los tres modos terminan igual. Activa el fallo para ver la diferencia.' }));
+    } else {
+      s.push(base({ phase: 1, title: 'Falla el registro del pedido', focus: ['op2'], state: Object.assign({ op2: 'err' }, vs1),
+        text: { vs: one ? 'stock: 3 (pendiente)' : 'stock: 3 (confirmado)' }, badge: { op2: { text: 'el cliente no existe', tone: 'err', pos: 'bottom' } },
+        links: [{ from: 'svc', to: 'op2', kind: 'data', curve: 8 }, { from: 'op2', to: 'vp', kind: 'err', label: 'falla' }],
+        caption: 'El INSERT del pedido falla (el cliente no existe o se cae la conexión) y llega una excepción.' }));
+      if (one) s.push(base({ phase: 2, title: 'Deshacer toda la venta', focus: ['zAll', 'vs', 'vp'], show: ['res'],
+        state: { zAll: 'err', op2: 'err', vs: 'ok', vp: 'ok', res: 'ok' }, text: { vs: 'stock: 5', vp: 'pedidos: 0', res: 'stock: 5 · pedidos: 0 · como si nunca hubiera empezado' },
+        caption: 'ROLLBACK: el descuento de stock se deshace. Nada quedó a medias.' }));
+      else s.push(base({ phase: 2, title: 'La base quedó inconsistente', focus: ['vs', 'res'], show: ['res'],
+        state: { op2: 'err', vs: 'err', res: 'err' }, text: { vs: 'stock: 3', res: 'stock: 3 · pedidos: 0 · faltan 2 unidades que nadie compró' },
+        caption: 'No hay nada que deshacer: la caja del descuento ya se había cerrado. Alguien tendrá que corregir el stock a mano.' }));
+    }
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Una venta en dos escrituras con autocommit, con una transacción por método del DAO y con una transacción en el servicio, con y sin fallo',
+    phases: ['Límites', 'La venta', 'Resultado'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 720, height: 372, trail: 'step', items: items }); },
+    toggles: [{ key: 'modo', type: 'select', label: 'Modo', options: MODES, value: 0, restart: 'first' },
+              { key: 'fallo', label: 'Simular que falla el registro del pedido', affectsPhase: 1 }],
+    build: build,
+    intro: { kicker: 'VENTA DE 2 UNIDADES · STOCK INICIAL 5', title: 'Una venta que queda a medias',
+      text: 'Mira cuántas cajas rodean las escrituras en cada modo. Recorre la venta, luego activa el fallo y compara.' },
+  });
+})();
+</script>
+</body>
+</html>

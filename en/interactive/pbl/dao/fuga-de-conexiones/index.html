@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una fuga de conexiones</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Cada llamada a crear() abre una conexión. Un medidor de 100 casillas (max_connections de PostgreSQL) muestra cuántas quedan
+   abiertas con tres formas de cerrar: sin close(), close() al final y try-with-resources, con y sin una excepción a mitad del
+   método. Escena libre DK.canvas con el código sincronizado (las tres variantes tienen el mismo número de líneas). Solo DATOS. */
+(function () {
+  var MODOS = ['Sin close()', 'close() al final', 'try-with-resources'];
+  var CODIGO = [
+    [
+      'static void crear(String documento, String nombre, String email) throws SQLException {',
+      '    Connection con = conectar();',
+      '    PreparedStatement ps = con.prepareStatement(',
+      '            "INSERT INTO cliente (documento, nombre, email) VALUES (?, ?, ?)");',
+      '    ps.setString(1, documento);',
+      '    ps.setString(2, nombre);',
+      '    ps.setString(3, email);',
+      '    ps.executeUpdate();',
+      '    // nadie llama a close(): la conexión sigue abierta en PostgreSQL',
+      '}'],
+    [
+      'static void crear(String documento, String nombre, String email) throws SQLException {',
+      '    Connection con = conectar();',
+      '    PreparedStatement ps = con.prepareStatement(',
+      '            "INSERT INTO cliente (documento, nombre, email) VALUES (?, ?, ?)");',
+      '    ps.setString(1, documento);',
+      '    ps.setString(2, nombre);',
+      '    ps.setString(3, email);',
+      '    ps.executeUpdate();   // si lanza una excepción, la línea siguiente no se ejecuta',
+      '    con.close();',
+      '}'],
+    [
+      'static void crear(String documento, String nombre, String email) throws SQLException {',
+      '    try (Connection con = conectar();',
+      '         PreparedStatement ps = con.prepareStatement(',
+      '                 "INSERT INTO cliente (documento, nombre, email) VALUES (?, ?, ?)")) {',
+      '        ps.setString(1, documento);',
+      '        ps.setString(2, nombre);',
+      '        ps.setString(3, email);',
+      '        ps.executeUpdate();',
+      '    }   // al salir del bloque, por return o por excepción, se cierran ps y con',
+      '}'],
+  ];
+
+  // medidor: 100 casillas (10 x 10); se dibuja una versión por nivel y se muestra la que corresponde
+  var NIVELES = [0, 1, 30, 100];
+  function medidor(n) {
+    return function (S, g) {
+      for (var i = 0; i < 100; i++) {
+        var x = -88 + (i % 10) * 18, y = -88 + Math.floor(i / 10) * 18;
+        var on = i < n;
+        g.appendChild(S('rect', { x: x, y: y, width: 14, height: 14, rx: 3,
+          style: on ? 'fill:' + (n >= 100 ? 'var(--dk-err)' : 'var(--dk-p5)') + ';stroke:none'
+            : 'fill:var(--dk-surface, transparent);stroke:var(--dk-muted);stroke-width:1;opacity:.55' }));
+      }
+    };
+  }
+  var items = [
+    { id: 'app', type: 'node', icon: 'terminal', x: 84, y: 70, size: 48, label: 'AdminClientes', sub: 'llama a crear()' },
+    { id: 'pg', type: 'node', icon: 'database', x: 416, y: 70, size: 48, label: 'PostgreSQL', sub: 'máximo 100 conexiones' },
+    { id: 'llamadas', type: 'tag', x: 84, y: 168, text: 'llamadas: 0' },
+    { id: 'cnt', type: 'tag', x: 416, y: 168, text: 'abiertas: 0 de 100' },
+  ];
+  NIVELES.forEach(function (n) {
+    items.push({ id: 'm' + n, type: 'draw', x: 250, y: 316, r: 96, lbly: 112, label: 'conexiones abiertas en el servidor', draw: medidor(n), hidden: n !== 0 });
+  });
+  // muestra el medidor de nivel n y oculta los otros (show se acumula, hide vale solo en su paso)
+  var nivel = function (n) { return { show: ['m' + n], hide: NIVELES.filter(function (k) { return k !== n; }).map(function (k) { return 'm' + k; }) }; };
+  var paso = function (base, n) { var x = nivel(n); base.show = x.show.concat(base.show || []); base.hide = x.hide.concat(base.hide || []); return base; };
+
+  function build(o) {
+    var md = o.modo || 0, f = !!o.falla, s = [];
+    var cierra = md === 2 || (md === 1 && !f);
+    s.push(paso({ phase: 0, title: 'Pedir una conexión', focus: ['app', 'pg', 'cnt'], code: [2], state: { cnt: 'warn' },
+      text: { llamadas: 'llamadas: 1', cnt: 'abiertas: 1 de 100' },
+      links: [{ from: 'app', to: 'pg', kind: 'ctl', label: 'conectar()' }],
+      caption: 'Cada llamada a crear() abre una conexión nueva. En PostgreSQL es un proceso aparte que ocupa memoria hasta que alguien la cierra.' }, 1));
+    s.push(paso({ phase: 0, title: f ? 'El INSERT falla' : 'Ejecutar el INSERT', focus: ['app', 'pg'], code: md === 2 ? [3, 4, 8] : [3, 4, 8], state: { cnt: 'warn' },
+      links: [{ from: 'app', to: 'pg', kind: 'data', label: 'INSERT', curve: -18 }].concat(f ? [{ from: 'pg', to: 'app', kind: 'err', label: 'error 23505', curve: -18 }] : []),
+      caption: f ? 'El documento ya existe: executeUpdate() lanza una SQLException (23505) y el método se interrumpe en esa línea.' : 'executeUpdate() inserta la fila y devuelve 1.' }, 1));
+    if (md === 0) {
+      s.push(paso({ phase: 0, title: 'Nadie la cierra', focus: ['cnt', 'm1'], code: [9], state: { cnt: 'err' },
+        caption: 'El método termina y la variable con desaparece, pero la conexión sigue abierta en el servidor. Java no la cierra por ti.' }, 1));
+    } else if (md === 1 && f) {
+      s.push(paso({ phase: 0, title: 'La excepción se salta el close()', focus: ['cnt', 'm1'], code: [8, 9], state: { cnt: 'err' },
+        caption: 'La excepción sale del método en la línea 8: con.close() nunca se ejecuta y la conexión queda abierta.' }, 1));
+    } else {
+      s.push(paso({ phase: 0, title: md === 2 ? 'try-with-resources la cierra' : 'close() la devuelve', focus: ['cnt', 'm0'], code: [9], state: { cnt: 'ok' },
+        text: { cnt: 'abiertas: 0 de 100' }, links: [{ from: 'app', to: 'pg', kind: 'ack', label: 'close()' }],
+        caption: md === 2 ? (f ? 'Aunque hubo una excepción, al salir del bloque Java cierra ps y con, en orden inverso. Después la excepción sigue su camino.'
+          : 'Al salir del bloque, Java cierra ps y con en orden inverso. No hay que escribir close().')
+          : 'Todo salió bien y la línea 9 cierra la conexión.' }, 0));
+    }
+
+    if (md === 0) {
+      s.push(paso({ phase: 1, title: 'Treinta llamadas, treinta conexiones', focus: ['llamadas', 'cnt', 'm30'], code: [9], state: { cnt: 'warn' },
+        text: { llamadas: 'llamadas: 30', cnt: 'abiertas: 30 de 100' },
+        caption: 'La importación llama a crear() 300 veces. Cada llamada deja su conexión abierta.' }, 30));
+      s.push(paso({ phase: 1, title: 'Se llena el servidor', focus: ['pg', 'cnt', 'm100'], code: [2], state: { cnt: 'err', pg: 'err' },
+        text: { llamadas: 'llamadas: 101', cnt: 'abiertas: 100 de 100' }, badge: { pg: { text: 'too many clients', tone: 'err', pos: 'top' } },
+        links: [{ from: 'app', to: 'pg', kind: 'err', label: 'conectar()' }],
+        caption: 'La conexión 101 no cabe. PostgreSQL responde "FATAL: sorry, too many clients already" y la importación se detiene en 100 de 300.' }, 100));
+      s.push(paso({ phase: 1, title: 'Y nadie más entra', focus: ['pg', 'm100'], code: [9], state: { cnt: 'err', pg: 'err' },
+        caption: 'Mientras el programa siga vivo, esas 100 conexiones siguen ocupadas: ninguna otra aplicación puede conectarse a la base.' }, 100));
+    } else if (cierra) {
+      s.push(paso({ phase: 1, title: 'Trescientas llamadas, ninguna abierta', focus: ['llamadas', 'cnt', 'm0'], code: md === 2 ? [2, 9] : [2, 9], state: { cnt: 'ok' },
+        text: { llamadas: 'llamadas: 300', cnt: 'abiertas: 0 de 100' },
+        caption: md === 2 ? (f ? 'Aunque 1 de cada 10 llamadas falle, cada conexión se cierra al salir del bloque. Nunca hay más de una abierta.'
+          : 'Cada llamada abre y cierra su conexión. Nunca hay más de una abierta y las 300 entran.')
+          : 'Si todo sale bien, cada llamada cierra su conexión. Activa el fallo y mira qué pasa con este mismo código.' }, 0));
+    } else {
+      s.push(paso({ phase: 1, title: 'Cada fallo deja una abierta', focus: ['llamadas', 'cnt', 'm30'], code: [8, 9], state: { cnt: 'err' },
+        text: { llamadas: 'llamadas: 300', cnt: 'abiertas: 30 de 100' },
+        caption: 'Si 1 de cada 10 llamadas falla y el programa atrapa la excepción para seguir, después de 300 llamadas hay 30 conexiones abiertas. Con 1.000, el servidor se llena.' }, 30));
+    }
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Conexiones abiertas en PostgreSQL al llamar a crear() sin cerrar, cerrando al final y con try-with-resources, con y sin una excepción',
+    phases: ['Una llamada', 'Trescientas'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 500, height: 450, trail: 'step', items: items }); },
+    code: function (o) { return { title: 'AdminClientes.crear', text: CODIGO[o.modo || 0].join('\n') }; },
+    toggles: [{ key: 'modo', type: 'select', label: 'Cierre', options: MODOS, value: 0, restart: 'first' },
+              { key: 'falla', label: 'El INSERT falla (documento repetido)', affectsPhase: 0 }],
+    build: build,
+    intro: { kicker: 'POSTGRESQL · MÁXIMO 100 CONEXIONES', title: 'Una fuga de conexiones',
+      text: 'Mira el medidor mientras crear() abre conexiones. Prueba las tres formas de cerrar y luego activa el fallo.' },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 400" width="100%" role="img" aria-labelledby="abrir-frente-a-prestar-ttl abrir-frente-a-prestar-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="abrir-frente-a-prestar-ttl">Abrir cuesta más que consultar</title>
+  <desc id="abrir-frente-a-prestar-dsc">Dos líneas de tiempo. Sin pool, cada consulta corta va precedida de una apertura larga (conexión TCP, autenticación, proceso nuevo en PostgreSQL) y seguida de un cierre. Con pool, cada consulta va entre un préstamo y una devolución casi instantáneos, y en el mismo tiempo caben muchas más consultas.</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; --code:#1F2430; --code-head:#2A3040; --code-ink:#D5DAE5; --code-dim:#8A93A8; }
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{fill:var(--ink);font-size:15px;font-weight:700;}
+      .nb{fill:var(--ink-2);font-size:13px;}
+      .lbl{fill:var(--ink-3);font-size:12px;font-weight:600;}
+      .foot{fill:var(--ink-3);font-size:12.5px;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .surf{fill:var(--surface);stroke:var(--line);stroke-width:1.5;}
+      .code{fill:var(--code);} .codeh{fill:var(--code-head);} .ci{fill:var(--code-ink);} .cd{fill:var(--code-dim);}
+      .link{fill:none;stroke-width:2;}
+      .dash{stroke-dasharray:6 5;}
+      .card{stroke-width:1.5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .chip{fill:#FFFFFF;font-size:12px;font-weight:700;}
+      .phone{fill:var(--ink);} .screen{fill:#FFFFFF;} .sk{fill:#E6E9F0;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);} .hl-indigo{fill:var(--indigo-t);fill-opacity:.28;}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);} .hl-teal{fill:var(--teal-t);fill-opacity:.28;}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);} .hl-amber{fill:var(--amber-t);fill-opacity:.28;}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);} .hl-rose{fill:var(--rose-t);fill-opacity:.28;}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);} .hl-violet{fill:var(--violet-t);fill-opacity:.28;}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);} .hl-green{fill:var(--green-t);fill-opacity:.28;}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);} .hl-slate{fill:var(--slate-t);fill-opacity:.28;}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker><marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker><marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker><marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker><marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker><marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="960" height="400" rx="16" style="fill:var(--bg)"/>
+  <text x="48" y="56" class="title" text-anchor="start">Abrir cuesta más que consultar</text>
+  <text x="48" y="82" class="sub" text-anchor="start" data-fit="864">Sin pool, cada petición abre y cierra su conexión. Con pool, la pide prestada y la devuelve.</text>
+  <text x="48" y="150" class="nt" text-anchor="start">Sin pool</text>
+  <rect x="170" y="128" width="250" height="34" rx="7" class="card n-rose"/>
+  <text x="295.0" y="145" class="lbl t-rose" text-anchor="middle" dy="0.35em">abrir: TCP, clave, proceso</text>
+  <rect x="424" y="128" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="446.0" y="145" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="472" y="128" width="40" height="34" rx="7" class="card n-rose"/>
+  <rect x="522" y="128" width="250" height="34" rx="7" class="card n-rose"/>
+  <text x="647.0" y="145" class="lbl t-rose" text-anchor="middle" dy="0.35em">abrir: TCP, clave, proceso</text>
+  <rect x="776" y="128" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="798.0" y="145" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="824" y="128" width="40" height="34" rx="7" class="card n-rose"/>
+  <text x="48" y="250" class="nt" text-anchor="start">Con pool</text>
+  <rect x="170" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="182" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="204.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="228" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="248" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="260" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="282.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="306" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="326" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="338" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="360.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="384" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="404" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="416" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="438.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="462" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="482" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="494" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="516.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="540" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="560" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="572" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="594.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="618" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="638" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="650" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="672.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="696" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="716" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="728" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="750.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="774" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="794" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <rect x="806" y="228" width="44" height="34" rx="7" class="card n-indigo"/>
+  <text x="828.0" y="245" class="lbl t-indigo" text-anchor="middle" dy="0.35em">SQL</text>
+  <rect x="852" y="228" width="10" height="34" rx="7" class="card n-green"/>
+  <text x="170" y="290" class="lbl t-green" text-anchor="start">prestar y devolver: microsegundos</text>
+  <path d="M170,320 H900" class="link s-slate a-slate"/>
+  <text x="900" y="342" class="lbl" text-anchor="end">tiempo de un hilo (esquema, no a escala)</text>
+  <text x="48" y="376" class="foot" text-anchor="start" data-fit="864">En el taller: 2.000 consultas con 8 hilos tardaron unos 1.800 ms sin pool y unos 110 ms con un pool de 10.</text>
+</svg>

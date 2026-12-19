@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Introducción a los sistemas transaccionales — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, server, coin, flag, lock, bolt, cross, check,
+  big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+// ── piezas propias de esta presentación ──
+const stampBox = (x, y, text, c, w = 250) => at(x, y, 1, R(-w / 2, -40, w, 80, 'rgba(255,255,255,.9)', { r: 14, stroke: c, sw: 7 }) + T(0, 15, text, { size: 38, c, w: 900, ls: 3 }));
+const seat = (x, y, c = P.blue, s = 1) => at(x, y, s, R(-26, -40, 52, 44, c, { r: 10 }) + R(-34, 2, 68, 20, c, { r: 7 }) + R(-30, 20, 9, 22, c, { r: 2 }) + R(21, 20, 9, 22, c, { r: 2 }));
+const bar = (y, text, c = P.ink, bg = tint.yellow, x = 60, w = 1096) => R(x, y, w, 64, bg, { r: 18 }) + T(x + w / 2, y + 41, text, { size: 23, c, w: 800 });
+const box = (x, y, w, h, text, c, o = {}) => R(x, y, w, h, o.ghost ? '#fff' : c, { r: 12, stroke: o.ghost ? P.gray2 : null, sw: 3, dash: o.ghost })
+  + T(x + w / 2, y + h / 2 + 7, text, { size: o.size || 19, c: o.ghost ? P.gray1 : '#fff', w: 800 });
+
+const slides = [
+  // 1
+  icesi.titleSlideA('Introducción a los sistemas transaccionales', 'Transacciones como lógica de negocio <span class="slide-footer-tag">Semana 1 · Sesión 2</span>'),
+
+  // 2
+  statement('Inscribes una materia.<br>El sistema hace <em>dos</em> cosas.', P.blue, 'Descontar un cupo del grupo y crear tu inscripción.'),
+
+  // 3 — la matrícula a medias
+  vis('Una acción del negocio, varias escrituras',
+    person(120, 270, P.purple, 1.4) + chip(120, 370, 'inscribe', P.purple)
+    + panel(400, 40, 330, 210, 'Grupo de la materia', P.blue) + panel(400, 300, 330, 210, 'Inscripciones', P.purple)
+    + stages([[big(565, 205, '12', 'CUPOS', P.ink, { size: 92 }), null], [big(565, 205, '11', 'CUPOS', P.blue, { size: 92 }), 0]])
+    + big(565, 465, '0', 'INSCRITOS', P.ink, { size: 92 })
+    + F(arrow(185, 240, 390, 150, { label: '−1 cupo', k: -20 }), 0)
+    + F(F(arrow(185, 300, 390, 400, { c: P.orange, k: 20, dash: true }) + cross(395, 400, 1.2), 1, 'shake'), 1)
+    + db(1040, 300, P.navy, 1.5)
+    + F(stampBox(1040, 300, 'A MEDIAS', P.orange, 270), 2, 'stamp')
+    + F(T(1040, 470, 'un cupo perdido', { size: 22, c: P.orange, w: 800 }) + T(1040, 500, 'y nadie inscrito', { size: 22, c: P.orange, w: 800 }), 3)
+  , { kicker: 'Matrícula' }),
+
+  // 4
+  statement('Si falla el segundo paso,<br><em>¿qué queda en la base?</em>', P.purple, 'Quien decide qué escrituras van juntas es el negocio.'),
+
+  // 5 — la transacción: todo o nada
+  vis('¿Qué es una transacción?',
+    panel(40, 110, 250, 220, 'Cuenta A', P.blue) + panel(926, 110, 250, 220, 'Cuenta B', P.purple)
+    + stages([[big(165, 290, '100', 'SALDO', P.ink, { size: 80 }), null], [big(165, 290, '0', 'PENDIENTE', P.orange, { size: 80 }), 0], [big(165, 290, '100', 'SALDO', P.okDark, { size: 80 }), 2]])
+    + big(1051, 290, '0', 'SALDO', P.ink, { size: 80 })
+    + R(360, 90, 496, 260, tint.blue, { r: 26, stroke: P.blue, sw: 5 }) + T(608, 132, 'TRANSACCIÓN', { size: 20, c: P.blue, w: 900, ls: 4 })
+    + stages([none, [fly(coin(608, 230, 2), 0, -440, 0), 0], ['', 2]])
+    + F(arrow(800, 230, 900, 230, { c: P.orange, dash: true }) + bolt(895, 175, 0.8), 1, 'pop')
+    + F(stampBox(608, 240, 'ROLLBACK', P.orange, 290), 2, 'stamp')
+    + stages([[T(608, 440, 'Transferir 100 de A a B: retirar y depositar.', { size: 26, c: P.text }), null],
+      [T(608, 440, 'Se retiró de A. Todavía nada está confirmado.', { size: 26, c: P.errDark }), 0],
+      [T(608, 440, 'Falla el depósito en B.', { size: 26, c: P.errDark }), 1],
+      [T(608, 440, 'ROLLBACK: A vuelve a 100, como si nunca empezara.', { size: 26, c: P.okDark }), 2],
+      [T(608, 440, 'Todo o nada: COMMIT confirma los dos cambios; ROLLBACK, ninguno.', { size: 26, c: P.blue }), 3]])
+  , { kicker: 'Todo o nada' }),
+
+  // 6 — ACID
+  vis('Lo que garantiza una transacción: ACID', tiles([
+    ['Atomicidad', 'Todas las operaciones se aplican o ninguna. Un fallo deshace lo hecho.', P.blue, svgIcon(check(-26, 0, 1, P.green) + cross(26, 0, 1, P.orange))],
+    ['Consistencia', 'De un estado válido a otro. La base hace cumplir las restricciones declaradas; las demás reglas, tu código.', P.purple, svgIcon(lock(0, 0, '#fff', 1.1))],
+    ['Aislamiento', 'Dos transacciones al mismo tiempo no ven el trabajo a medias de la otra.', P.green, svgIcon(person(-24, 6, '#fff', .6) + R(-3, -30, 6, 60, '#fff', { r: 3 }) + person(24, 6, '#fff', .6))],
+    ['Durabilidad', 'Lo confirmado sobrevive a una caída del servidor: queda en el log de escritura.', P.orange, svgIcon(db(0, 0, '#fff', .55))],
+  ], 2), { html: true, kicker: 'Cuatro garantías' }),
+
+  // 7 — en SQL
+  two('Una transacción en SQL', codeSteps(`
+BEGIN;
+UPDATE cuenta SET saldo = saldo - 100
+ WHERE id = 'A';
+UPDATE cuenta SET saldo = saldo + 100
+ WHERE id = 'B';
+COMMIT;   -- o ROLLBACK;`, '1|2-3|4-5|6', 'sql'), notes([
+    ['Abrir', '<code>BEGIN</code> inicia la transacción. Desde aquí, nada se confirma solo.'],
+    ['Retirar', 'El cambio queda <b>pendiente</b>: las demás conexiones siguen viendo el saldo anterior.'],
+    ['Depositar', 'Segunda escritura, dentro de la misma transacción.'],
+    ['Decidir', '<code>COMMIT</code> hace permanentes los dos cambios a la vez; <code>ROLLBACK</code> descarta los dos.'],
+  ])),
+
+  // 8 — autocommit
+  vis('El peligro del autocommit', (() => {
+    const lane = (y, label, sub, tx, i) => F(T(20, y - 6, label, { a: 'start', size: 23, w: 800 }) + T(20, y + 22, sub, { a: 'start', size: 16, c: P.muted, w: 600 })
+      + R(290, y - 4, 560, 8, P.gray2, { r: 4 })
+      + box(310, y - 32, 210, 64, 'UPDATE A −100', P.blue) + box(620, y - 32, 210, 64, 'UPDATE B +100', P.purple, { ghost: true })
+      + bolt(570, y - 2, .65)
+      + (tx ? R(298, y - 46, 546, 92, 'none', { r: 18, stroke: P.green, sw: 4, dash: true }) : flag(535, y - 6, P.green, .7)), i, 'pop');
+    const res = (y, top, bottom, c, i) => F(R(890, y - 50, 310, 100, c, { r: 18 }) + T(1045, y - 8, top, { size: 23, c: '#fff', w: 900 }) + T(1045, y + 24, bottom, { size: 17, c: '#fff', w: 700 }), i, 'pop');
+    return lane(110, 'Autocommit', 'cada sentencia se confirma sola', false, 0) + res(110, 'A −100 · B +0', 'el retiro ya era definitivo', P.orange, 1)
+      + lane(320, 'Transacción', 'BEGIN … COMMIT', true, 2) + res(320, 'A 100 · B 0', 'ROLLBACK: nada a medias', P.green, 3)
+      + F(bar(450, 'Toda acción con más de una escritura va dentro de una transacción explícita.', P.ink), 4);
+  })(), { kicker: 'La bandera verde es un commit · el rayo, la caída' }),
+
+  // 9
+  statement('Casos reales donde<br>la integridad es <em>crítica</em>', P.purple, 'A medias, a la vez y fuera de tu base.'),
+
+  // 10 — tres formas
+  vis('Tres formas de romper la integridad', tiles([
+    ['A medias', 'Se descuenta el cupo y falla la inscripción. El grupo pierde un cupo. Lo protege la <b>atomicidad</b>.', P.blue, svgIcon(cross(0, 0, 1.3, P.orange))],
+    ['A la vez', 'Queda una silla y dos personas la reservan en el mismo segundo. Las dos reciben confirmación. Lo protegen el <b>aislamiento</b> y los <b>bloqueos</b>.', P.purple, svgIcon(person(-22, 6, '#fff', .6) + person(22, 6, '#fff', .6))],
+    ['Fuera de tu base', 'Se reserva la silla y la pasarela rechaza el pago. El <code>rollback</code> no llega a otro sistema: hay que <b>compensar</b>.', P.orange, svgIcon(server(0, 4, '#fff', .55))],
+  ], 3) + FD('<div class="ask">En tu proyecto, ¿cuál de las tres te puede pasar?</div>', 3), { html: true, kicker: 'Lo que veremos' }),
+
+  // 11 — la última silla
+  vis('La última silla',
+    seat(608, 200, P.blue, 1.6) + chip(608, 300, '1 silla libre', P.blue, { w: 190 })
+    + person(150, 210, P.purple, 1.3) + T(150, 300, 'Ana', { size: 22 }) + person(1066, 210, P.green, 1.3) + T(1066, 300, 'Beto', { size: 22 })
+    + F(arrow(210, 190, 540, 190, { c: P.purple, label: 'lee: 1 libre' }) + arrow(1006, 190, 676, 190, { c: P.green, label: 'lee: 1 libre' }), 0)
+    + F(check(150, 110, 1.1) + check(1066, 110, 1.1), 1, 'pop')
+    + F(stampBox(608, 400, '2 CONFIRMADAS', P.orange, 400), 2, 'stamp')
+    + F(T(608, 510, 'Las dos validaron con un dato que dejó de ser cierto antes de escribir.', { size: 23, c: P.errDark, w: 800 }), 3)
+  , { kicker: 'A la vez' }),
+
+  // 12 — casos documentados
+  vis('No es un caso de libro',
+    F(big(300, 210, '896', 'BITCOINS PERDIDOS', P.orange, { size: 120 })
+      + T(300, 270, 'Flexcoin, marzo de 2014', { size: 24, c: P.ink, w: 800 })
+      + T(300, 306, 'Miles de transferencias simultáneas pasaron', { size: 19, c: P.text, w: 600 })
+      + T(300, 332, 'la validación antes de actualizar el saldo.', { size: 19, c: P.text, w: 600 })
+      + T(300, 358, 'El banco cerró.', { size: 19, c: P.errDark, w: 800 }), 0, 'pop')
+    + `<path d="M608,60 V380" stroke="${P.gray2}" stroke-width="3" stroke-dasharray="8 8"/>`
+    + F(big(910, 210, '22', 'FALLAS DE CONCURRENCIA', P.blue, { size: 120 })
+      + T(910, 270, 'ACIDRain, 2017', { size: 24, c: P.ink, w: 800 })
+      + T(910, 306, 'En 12 tiendas en línea de código abierto:', { size: 19, c: P.text, w: 600 })
+      + T(910, 332, 'inventario corrupto, tarjetas de regalo', { size: 19, c: P.text, w: 600 })
+      + T(910, 358, 'gastadas de más e inventario robado.', { size: 19, c: P.text, w: 600 }), 1, 'pop')
+    + F(bar(440, 'Ese código pasaba las pruebas con un usuario. El error aparece con concurrencia.'), 2)
+  , { kicker: 'Casos documentados' }),
+
+  // 13 — fuera de tu base
+  vis('Cuando la operación sale de tu base',
+    db(230, 230, P.blue, 1.3, 'Tu base de datos') + server(980, 220, P.purple, 1.4, 'Pasarela de pagos')
+    + F(chip(230, 90, '1. reservar la silla', P.blue, { w: 250 }) + check(330, 180, 1), 0, 'pop')
+    + F(arrow(320, 220, 880, 220, { label: '2. cobrar', wd: 6 }), 1)
+    + F(F(cross(980, 130, 1.3), 2, 'shake'), 2)
+    + F(T(980, 360, 'pago rechazado', { size: 22, c: P.errDark, w: 800 }), 2)
+    + F(arrow(880, 280, 320, 280, { c: P.orange, dash: true, k: -60, label: '3. compensar: liberar la silla', ly: 380 }), 3)
+    + F(bar(450, 'Un ROLLBACK no deshace lo que pasó en otro sistema: se diseña una acción que compense.'), 4)
+  , { kicker: 'Fuera de tu base' }),
+
+  // 14 — ¿transacción? ¿crítica?
+  vis('¿Es una transacción? ¿Es crítica?', tiles([
+    ['Es una transacción', 'La acción hace <b>varias escrituras</b> que deben quedar todas o ninguna. Inscribir: descontar el cupo y crear la inscripción.', P.blue],
+    ['No necesita una', 'Una consulta, o una sola escritura que no depende de otra. Ver el horario, cambiar la foto de perfil.', P.gray1],
+    ['Es crítica', 'Si falla o dos la hacen a la vez: se pierde <b>dinero</b>, se reparte mal algo <b>limitado</b> (cupos, sillas, stock) o se toca <b>otro sistema</b>.', P.orange],
+    ['La pregunta clave', '¿Qué se rompe y a quién afecta si queda a medias o si dos usuarios la hacen al mismo tiempo?', P.purple],
+  ], 2), { html: true, kicker: 'Cómo reconocerlas' }),
+
+  // 15 — trabajo en equipo
+  vis('Trabajo en equipo: transacciones del proyecto', tiles([
+    ['1. Listen las acciones', 'Todo lo que un usuario hace en su proyecto y que cambia datos: al menos ocho acciones.', P.blue],
+    ['2. ¿Transacción?', 'Marquen las que hacen varias escrituras que deben ir juntas, y escriban cuáles son.', P.purple],
+    ['3. ¿Crítica?', 'Clasifíquenlas en alta, media o baja: qué se rompe si falla a medias, si dos la hacen a la vez o si toca otro sistema.', P.green],
+    ['4. Presenten', 'La más crítica en 2 minutos: qué se rompe, a quién afecta y por qué la eligieron.', P.orange],
+  ], 2) + FD('<div class="ask">La plantilla de la tabla está en la página de la sesión. ¿El problema del proyecto aún no está definido? Usen el caso de estudio del curso.</div>', 4), { html: true, kicker: '40 minutos' }),
+
+  // 16 — para llevar
+  vis('Para llevar', tiles([
+    ['Una acción, una transacción', 'Si el negocio la ve como una sola acción, va todo o nada.', P.blue],
+    ['El autocommit no protege', 'Cada sentencia se confirma sola: lo escrito antes del fallo se queda.', P.purple],
+    ['No todas son críticas', 'Prioriza por el daño: dinero, recursos limitados y datos que otros usan.', P.green],
+    ['Lo externo, aparte', 'Pagos y correos no participan en tu transacción: se compensan.', P.orange],
+    ['La concurrencia rompe en silencio', 'Lo que pasa las pruebas con un usuario puede fallar con dos.', P.blue],
+  ], 3), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

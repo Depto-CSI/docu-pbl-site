@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un pool de conexiones</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Cuatro hilos piden conexiones sin pool, con un pool de 3 y con un pool de 3 que tiene una fuga. El contador de la derecha es lo que
+   ve PostgreSQL (procesos de la tienda); las pastillas del centro son las conexiones del pool y a quién están prestadas. El código del
+   hilo es el mismo sin pool y con pool: solo cambia el DataSource. Escena libre DK.canvas. Solo DATOS. */
+(function () {
+  var MODOS = ['Sin pool', 'Pool de 3', 'Pool de 3 con una fuga'];
+  var CODIGO = [
+    [
+      'String nombreDe(String documento) throws SQLException {',
+      '    try (Connection con = dataSource.getConnection();',
+      '         PreparedStatement ps = con.prepareStatement(',
+      '                 "SELECT nombre FROM cliente WHERE documento = ?")) {',
+      '        ps.setString(1, documento);',
+      '        try (ResultSet rs = ps.executeQuery()) {',
+      '            return rs.next() ? rs.getString(1) : null;',
+      '        }',
+      '    }   // close(): sin pool la cierra, con pool la devuelve',
+      '}'],
+    [
+      'int stockDe(long productoId) throws SQLException {',
+      '    Connection con = dataSource.getConnection();',
+      '    PreparedStatement ps = con.prepareStatement(',
+      '            "SELECT stock FROM producto WHERE id = ?");',
+      '    ps.setLong(1, productoId);',
+      '    ResultSet rs = ps.executeQuery();',
+      '    if (!rs.next())',
+      '        throw new DataAccessException("No existe " + productoId);',
+      '    int stock = rs.getInt(1);',
+      '    con.close();   // si el producto no existe, nunca llega aquí',
+      '    return stock;',
+      '}'],
+  ];
+
+  var HY = [62, 148, 234, 320];
+  var items = [
+    { id: 'pool', type: 'zone', shape: 'round', x: 262, y: 70, w: 196, h: 250, rx: 18, label: 'el pool', lx: 360, ly: 96, anchor: 'middle', c: 'p3' },
+  ];
+  HY.forEach(function (y, i) {
+    items.push({ id: 'h' + (i + 1), type: 'node', icon: 'gear', x: 120, y: y, size: 36, label: 'Hilo ' + (i + 1), lp: 'left', ldx: -4, c: 'p1' });
+  });
+  [1, 2, 3].forEach(function (n) {
+    items.push({ id: 'c' + n, type: 'tag', x: 360, y: 90 + n * 62, w: 170, text: 'conexión ' + n + ' · libre' });
+  });
+  items.push({ id: 'pg', type: 'node', icon: 'database', x: 600, y: 170, size: 56, label: 'PostgreSQL', sub: 'máximo 100 conexiones' });
+  items.push({ id: 'procs', type: 'tag', x: 584, y: 290, text: 'procesos de la tienda: 0' });
+
+  var POOL = ['pool', 'c1', 'c2', 'c3'];
+  function build(o) {
+    var md = o.modo || 0, s = [];
+    // sin pool se esconden el pool y sus conexiones en todos los pasos (hide vale solo en su paso)
+    function p(x) { if (md === 0) x.hide = POOL.concat(x.hide || []); s.push(x); }
+    var libres = { text: { c1: 'conexión 1 · libre', c2: 'conexión 2 · libre', c3: 'conexión 3 · libre', procs: 'procesos de la tienda: 3' } };
+
+    if (md === 0) {
+      p({ phase: 0, title: 'Pedir una conexión', focus: ['h1', 'pg', 'procs'], code: [2], state: { procs: 'warn' },
+        text: { procs: 'procesos de la tienda: 1' }, links: [{ from: 'h1', to: 'pg', kind: 'ctl', label: 'abrir', curve: -30 }],
+        caption: 'Sin pool, getConnection() abre una conexión física: conexión TCP, autenticación y un proceso nuevo en PostgreSQL. Eso cuesta varios milisegundos; la consulta, menos de uno.' });
+      p({ phase: 0, title: 'Consultar', focus: ['h1', 'pg'], code: [5, 6, 7], state: { procs: 'warn' },
+        links: [{ from: 'h1', to: 'pg', kind: 'data', label: 'SELECT', curve: -30 }],
+        caption: 'La consulta viaja por la conexión recién abierta.' });
+      p({ phase: 0, title: 'close() la destruye', focus: ['h1', 'procs'], code: [9], state: { procs: 'ok' },
+        text: { procs: 'procesos de la tienda: 0' }, links: [{ from: 'h1', to: 'pg', kind: 'ack', label: 'close()', curve: -30 }],
+        caption: 'Al salir del try, close() cierra la conexión y PostgreSQL termina el proceso. La próxima petición vuelve a pagar todo el costo de abrir.' });
+      p({ phase: 1, title: 'Cuatro hilos, cuatro conexiones', focus: ['h1', 'h2', 'h3', 'h4', 'procs'], code: [2], state: { procs: 'warn' },
+        text: { procs: 'procesos de la tienda: 4' },
+        links: [1, 2, 3, 4].map(function (i) { return { from: 'h' + i, to: 'pg', kind: 'ctl', group: 1, curve: [-30, -10, 10, 30][i - 1] }; }),
+        caption: 'Cada hilo abre la suya. En el taller, 8 hilos hicieron 2.000 consultas en unos 1.800 ms, y casi todo ese tiempo se fue abriendo y cerrando conexiones.' });
+      p({ phase: 1, title: 'Ciento cincuenta hilos', focus: ['pg', 'procs'], code: [2], state: { procs: 'err', pg: 'err' },
+        text: { procs: 'procesos de la tienda: 100 de 100' }, badge: { pg: { text: 'too many clients', tone: 'err', pos: 'top' } },
+        caption: 'Las conexiones crecen con los hilos. Con 150 hilos se pasa de max_connections y PostgreSQL responde "FATAL: sorry, too many clients already".' });
+      return s;
+    }
+
+    p({ phase: 0, title: 'El pool abre sus conexiones', focus: ['c1', 'c2', 'c3', 'procs'], code: [], state: { c1: 'ok', c2: 'ok', c3: 'ok' },
+      text: libres.text, links: [1, 2, 3].map(function (n) { return { from: 'c' + n, to: 'pg', kind: 'ctl', group: 1, label: n === 2 ? 'abrir' : null }; }),
+      caption: 'Al crearse, el pool abre 3 conexiones físicas y las guarda como libres. El costo de abrir se paga una sola vez, al arrancar la aplicación.' });
+    p({ phase: 0, title: 'Pedir una conexión', focus: ['h1', 'c1'], code: [2], state: { c1: 'warn', c2: 'ok', c3: 'ok' },
+      text: { c1: 'conexión 1 · hilo 1' }, links: [{ from: 'h1', to: 'c1', kind: 'ctl', label: 'getConnection()' }],
+      caption: 'getConnection() no abre nada: saca una conexión libre de la cola y se la presta al hilo. Tarda microsegundos.' });
+    if (md === 1) {
+      p({ phase: 0, title: 'Consultar', focus: ['c1', 'pg'], code: [5, 6, 7], state: { c1: 'warn', c2: 'ok', c3: 'ok' },
+        links: [{ from: 'c1', to: 'pg', kind: 'data', label: 'SELECT' }],
+        caption: 'La consulta viaja por una conexión física que ya estaba abierta.' });
+      p({ phase: 0, title: 'close() la devuelve', focus: ['h1', 'c1', 'procs'], code: [9], state: { c1: 'ok', c2: 'ok', c3: 'ok' },
+        text: { c1: 'conexión 1 · libre' }, links: [{ from: 'h1', to: 'c1', kind: 'ack', label: 'close()' }],
+        caption: 'El hilo cierra como siempre, pero lo que recibió es un envoltorio: su close() devuelve la conexión a la cola en vez de cerrarla. PostgreSQL sigue con 3 procesos y el código del hilo no cambió.' });
+      p({ phase: 1, title: 'Cuatro hilos, tres conexiones', focus: ['h4'], code: [2], state: { c1: 'warn', c2: 'warn', c3: 'warn', h4: 'warn' },
+        text: { c1: 'conexión 1 · hilo 1', c2: 'conexión 2 · hilo 2', c3: 'conexión 3 · hilo 3' }, badge: { h4: { text: 'esperando', tone: 'warn', pos: 'right', dx: 60 } },
+        links: [1, 2, 3].map(function (n) { return { from: 'h' + n, to: 'c' + n, kind: 'ctl', group: 1 }; }),
+        caption: 'Los tres primeros hilos reciben una conexión. El cuarto espera: getConnection() lo bloquea hasta que alguien devuelva una o se venza el tiempo de espera.' });
+      p({ phase: 1, title: 'Una vuelve, otra sale', focus: ['h2', 'h4', 'c2'], code: [9], state: { c1: 'warn', c2: 'warn', c3: 'warn' },
+        text: { c2: 'conexión 2 · hilo 4' },
+        links: [{ from: 'h2', to: 'c2', kind: 'ack', label: 'close()', group: 1, curve: -16 }, { from: 'h4', to: 'c2', kind: 'ctl', label: 'getConnection()', group: 2, curve: 22 }],
+        caption: 'Cuando el hilo 2 devuelve la suya, el hilo 4 la recibe. PostgreSQL sigue viendo 3 procesos.' });
+      p({ phase: 1, title: 'Ciento cincuenta hilos', focus: ['procs'], code: [2], state: { c1: 'warn', c2: 'warn', c3: 'warn', procs: 'ok' },
+        caption: 'En el taller, 150 hilos con un pool de 10 hicieron 3.000 consultas en unos 150 ms y PostgreSQL nunca vio más de 10 conexiones. El tamaño del pool, no la cantidad de hilos, decide la carga sobre la base.' });
+      return s;
+    }
+
+    p({ phase: 0, title: 'El producto no existe', focus: ['c1', 'pg'], code: [6, 7, 8], state: { c1: 'warn', c2: 'ok', c3: 'ok' },
+      links: [{ from: 'c1', to: 'pg', kind: 'data', label: 'SELECT', group: 1 }, { from: 'pg', to: 'c1', kind: 'err', label: '0 filas', group: 2, curve: 24 }],
+      caption: 'stockDe(99) consulta un producto que no existe y lanza una DataAccessException en la línea 8.' });
+    p({ phase: 0, title: 'La conexión nunca vuelve', focus: ['h1', 'c1'], code: [10], state: { c1: 'err', c2: 'ok', c3: 'ok' },
+      text: { c1: 'conexión 1 · perdida' },
+      caption: 'La excepción se salta el con.close(). Para el pool, el hilo 1 sigue usando la conexión 1 y nadie la va a devolver: es una fuga. PostgreSQL no ve nada raro, solo un proceso quieto.' });
+    p({ phase: 1, title: 'Tres fugas', focus: ['c1', 'c2', 'c3', 'procs'], code: [8], state: { c1: 'err', c2: 'err', c3: 'err' },
+      text: { c1: 'conexión 1 · perdida', c2: 'conexión 2 · perdida', c3: 'conexión 3 · perdida' },
+      caption: 'Cada consulta de un producto que no existe pierde otra. Con tres fugas el pool no tiene ninguna libre, aunque PostgreSQL tenga 3 procesos sin hacer nada.' });
+    p({ phase: 1, title: 'Todos esperan', focus: ['h1', 'h2', 'h3', 'h4'], code: [2], state: { c1: 'err', c2: 'err', c3: 'err', h1: 'warn', h2: 'warn', h3: 'warn', h4: 'warn' },
+      badge: { h4: { text: 'esperando', tone: 'warn', pos: 'right', dx: 60 } },
+      caption: 'Desde ahí, toda petición espera, también las que no tienen ninguna fuga, como nombreDe.' });
+    p({ phase: 1, title: 'Se vence la espera', focus: ['h4'], code: [2], state: { c1: 'err', c2: 'err', c3: 'err', h4: 'err' },
+      badge: { h4: { text: 'SQLException', tone: 'err', pos: 'right', dx: 60 } },
+      caption: 'A los 2 segundos getConnection() se rinde: "No hubo una conexión libre en 2000 ms". En el taller, con un pool de 10 y una fuga cada 50 peticiones, la carga se detuvo hacia la petición 500.' });
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Cuatro hilos piden conexiones a PostgreSQL sin pool, con un pool de 3 conexiones y con un pool de 3 que tiene una fuga',
+    phases: ['Una petición', 'Varios hilos'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 720, height: 380, trail: 'step', items: items }); },
+    code: function (o) { var f = (o.modo || 0) === 2; return { title: f ? 'Consultas.stockDe' : 'Consultas.nombreDe', text: CODIGO[f ? 1 : 0].join('\n') }; },
+    toggles: [{ key: 'modo', type: 'select', label: 'DataSource', options: MODOS, value: 0, restart: 'first' }],
+    build: build,
+    intro: { kicker: 'POSTGRESQL · CONEXIONES', title: 'Un pool de conexiones',
+      text: 'Mira cuántos procesos ve PostgreSQL mientras cuatro hilos consultan. Cambia el DataSource: el código del hilo es el mismo.' },
+  });
+})();
+</script>
+</body>
+</html>

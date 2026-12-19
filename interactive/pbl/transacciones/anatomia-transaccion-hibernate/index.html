@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anatomía de una transacción con Hibernate</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-sequence.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+(function () {
+  var msg = function (from, to, label, kind, extra) { var m = { from: from, to: to, label: label, kind: kind }; for (var k in extra) m[k] = extra[k]; return m; };
+  var PH = ['Abrir', 'Trabajar', 'Cerrar'];
+
+  var LINES = [
+    'public Pedido vender(long productoId, int cantidad) {',
+    '    Session session = sessionFactory.openSession();',
+    '    Transaction tx = null;',
+    '    try {',
+    '        tx = session.beginTransaction();',
+    '',
+    '        Producto p = session.find(Producto.class, productoId);',
+    '        p.setStock(p.getStock() - cantidad);',
+    '',
+    '        Pedido pedido = new Pedido(p, cantidad);',
+    '        session.persist(pedido);',
+    '',
+    '        tx.commit();',
+    '        return pedido;',
+    '    } catch (RuntimeException e) {',
+    '        if (tx != null && tx.isActive()) tx.rollback();',
+    '        throw e;',
+    '    } finally {',
+    '        session.close();',
+    '    }',
+    '}'];
+  // número de línea (desde 1) de la primera que contiene el texto; falla si no existe para no desfasar el resaltado
+  var at = function (t) { for (var i = 0; i < LINES.length; i++) if (LINES[i].indexOf(t) >= 0) return i + 1; throw new Error('línea no encontrada: ' + t); };
+
+  function build(o) {
+    var s = [], q = o.fallo ? 6 : 2, nuevo = 5 - q;
+    var st = function (p, t, c, ms, a, h, b, code) { s.push({ phase: p, title: t, caption: c, msgs: ms, state: { app: a, ses: h, bd: b }, code: code }); };
+    st(0, 'Abrir una sesión', 'openSession() crea el contexto de persistencia y le pide a Hibernate una conexión JDBC. Todavía no hay transacción.',
+      [msg('app', 'ses', 'openSession()', 'ctl'), msg('ses', 'bd', 'conexión', 'ctl')], 'Vende ' + q, 'Sesión abierta', 'stock=5 · pedidos=0', [at('openSession')]);
+    st(0, 'Abrir la transacción', 'beginTransaction() apaga el autocommit de esa conexión (setAutoCommit(false)). Desde aquí nada se confirma hasta el commit.',
+      [msg('app', 'ses', 'beginTransaction()', 'ctl'), msg('ses', 'bd', 'setAutoCommit(false)', 'ctl')], 'Vende ' + q, 'ACTIVE', 'stock=5 · pedidos=0', [at('beginTransaction')]);
+    st(1, 'Leer el producto', 'find() hace un SELECT y deja el Producto en el contexto de persistencia: Hibernate lo vigila desde ahora.',
+      [msg('app', 'ses', 'find(Producto)', 'data'), msg('ses', 'bd', 'SELECT producto', 'data'), msg('bd', 'ses', 'stock=5', 'ack')], 'Vende ' + q, 'ACTIVE · 1 entidad vigilada', 'stock=5 · pedidos=0', [at('session.find')]);
+    st(1, 'Cambiar el objeto, no la tabla', 'setStock(' + nuevo + ') cambia el objeto en memoria. No sale ningún SQL: Hibernate detectará el cambio al hacer flush.',
+      [msg('app', 'ses', 'setStock(' + nuevo + ')', 'data')], 'Vende ' + q, 'ACTIVE · 1 cambio pendiente', 'stock=5 · pedidos=0', [at('setStock')]);
+    st(1, 'Registrar el pedido', 'persist() deja programado el INSERT. La base sigue sin enterarse de nada.',
+      [msg('app', 'ses', 'persist(pedido)', 'data')], 'Vende ' + q, 'ACTIVE · 2 cambios pendientes', 'stock=5 · pedidos=0', [at('new Pedido'), at('persist')]);
+    if (!o.fallo) {
+      st(2, 'commit(): primero el flush', 'Antes de confirmar, Hibernate envía los SQL pendientes. Ya están en la base, pero solo esta transacción los ve.',
+        [msg('ses', 'bd', 'INSERT pedido', 'data'), msg('ses', 'bd', 'UPDATE stock=3', 'data')], 'Vende 2', 'Haciendo flush', 'stock=3 · pedidos=1 (sin confirmar)', [at('tx.commit')]);
+      st(2, 'commit(): confirmar', 'COMMIT en la conexión: los dos cambios se vuelven permanentes y visibles para todos a la vez.',
+        [msg('ses', 'bd', 'COMMIT', 'ctl'), msg('bd', 'ses', 'OK', 'ack')], 'Venta hecha', 'COMMITTED', 'stock=3 · pedidos=1', [at('tx.commit'), at('return pedido')]);
+    } else {
+      st(2, 'commit(): el flush falla', 'Hibernate envía el INSERT y luego el UPDATE con stock=-1. La restricción CHECK (stock >= 0) lo rechaza y salta una excepción.',
+        [msg('ses', 'bd', 'INSERT pedido', 'data'), msg('ses', 'bd', 'UPDATE stock=-1', 'data', { lost: true })], 'Excepción', 'Error en el flush', 'stock=5 · pedidos=1 (sin confirmar)', [at('tx.commit')]);
+      st(2, 'Volver al estado anterior', 'La excepción llega al catch y la transacción se revierte: el INSERT del pedido, que estaba en la base sin confirmar, se deshace.',
+        [msg('ses', 'bd', 'ROLLBACK', 'ctl'), msg('bd', 'ses', 'OK', 'ack')], 'Excepción al llamador', 'ROLLED_BACK', 'stock=5 · pedidos=0', [at('catch'), at('rollback'), at('throw e')]);
+    }
+    st(2, 'Cerrar la sesión', 'En el finally, pase lo que pase: la sesión se cierra y la conexión vuelve al pool. Sin esto, cada fallo deja una conexión ocupada.',
+      [msg('app', 'ses', 'close()', 'ctl')], o.fallo ? 'Excepción al llamador' : 'Venta hecha', 'Cerrada', o.fallo ? 'stock=5 · pedidos=0' : 'stock=3 · pedidos=1', [at('finally'), at('session.close')]);
+    return s;
+  }
+
+  DK.player({ wide: true, mount: document.getElementById('app'), ariaLabel: 'Ciclo de vida de una transacción manual con Hibernate: abrir, trabajar, confirmar o revertir y cerrar', phases: PH,
+    scene: function (svg) { return DK.sequence({ svg: svg, trayCount: 0, idleState: 'Listo', phases: PH,
+      actors: [{ id: 'app', label: 'Tu servicio', icon: 'gear' }, { id: 'ses', label: 'Session (Hibernate)', icon: 'memory' }, { id: 'bd', label: 'Base de datos', icon: 'database' }] }); },
+    build: build,
+    code: { title: 'VentaService.java', text: LINES.join('\n') },
+    toggles: [{ key: 'fallo', label: 'Vender 6 unidades (solo hay 5)', affectsPhase: 1 }],
+    intro: { kicker: 'VENTA DE 2 UNIDADES · STOCK INICIAL 5', title: 'Anatomía de una transacción', text: 'Avanza paso a paso y mira qué línea se ejecuta, en qué estado queda la transacción y qué ve la base. Luego pide más unidades de las que hay.' } });
+})();
+</script>
+</body>
+</html>

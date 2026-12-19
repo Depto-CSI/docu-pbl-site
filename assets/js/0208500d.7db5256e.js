@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunkdocu_pbl=self.webpackChunkdocu_pbl||[]).push([["1231"],{1679(e){e.exports=JSON.parse('{"metadata":{"permalink":"/docu-pbl-site/blog","page":1,"postsPerPage":10,"totalPages":1,"totalCount":0,"blogDescription":"Blog","blogTitle":"Blog"}}')}}]);

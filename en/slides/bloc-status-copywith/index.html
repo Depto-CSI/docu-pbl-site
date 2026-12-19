@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El estado con copyWith: carga, vacío y error — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, server, coin, flag, lock, bolt, cross, check,
+  big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+const fig = (name, alt) => `<img src="../../img/pbl/semana-9/${name}.svg" alt="${alt}" style="width:100%;max-height:540px;object-fit:contain">`;
+
+const slides = [
+
+  icesi.titleSlideA('El estado con copyWith: carga, vacío y error', 'Desarrollo frontend · F2 <span class="slide-footer-tag">Semana 9 · Sesión 2</span>'),
+
+  statement('Consultar un saldo <em>tarda</em>,<br>puede estar vacío<br>y puede fallar.', P.blue, 'La pantalla tiene que dibujar cada momento.'),
+
+  two('Un estado, un objeto', codeSteps(`
+enum BalanceStatus { initial, loading, success, empty, failure }
+
+class BalanceState {
+  final BalanceStatus status;
+  final int balance;
+  final List<Trip> trips;
+  final String? errorMessage;
+}`, '1|3-4|5-6|7', 'dart'), notes([
+    ['Un status', 'Dice en qué momento está la consulta. Siempre hay uno solo.'],
+    ['El status, adentro', 'Va con los datos, en el mismo objeto.'],
+    ['Los datos', 'El saldo y los viajes, aunque se esté recargando.'],
+    ['El error', 'Opcional: solo tiene valor en failure.'],
+  ])),
+
+  vis('Un estado, un status', fig('status-saldo', 'Diagrama de estados de la pantalla de saldo'), { html: true }),
+
+  statement('¿Por qué no<br><em>isLoading</em> y <em>hasError</em>?', P.purple, 'Con dos bool en true, ¿la pantalla carga o muestra el error?'),
+
+  vis('copyWith a fondo: tres casos', fig('copywith-tres-casos', 'Cambiar solo lo que cambia, conservar al recargar y borrar el error'), { html: true }),
+
+  vis('Un evento, varios estados', fig('un-evento-varios-estados', 'Línea de tiempo: BalanceRequested, emit loading, espera y emit success'), { html: true }),
+
+  two('El manejador es async', codeSteps(`
+Future<void> _onBalanceRequested(
+    BalanceRequested event, Emitter<BalanceState> emit) async {
+  emit(state.copyWith(
+    status: BalanceStatus.loading,
+    clearError: true,
+  ));
+  await Future.delayed(const Duration(seconds: 1));
+  final trips = _trips[event.cardNumber] ?? const [];
+  final status = trips.isEmpty
+      ? BalanceStatus.empty
+      : BalanceStatus.success;
+  emit(state.copyWith(status: status, trips: trips));
+}`, '1-2|3-6|7|8-12', 'dart'), notes([
+    ['Un evento', 'La pantalla lo envía en initState y al pulsar Reintentar.'],
+    ['Primer estado', 'loading enseguida, y el error anterior se borra.'],
+    ['La espera', 'Simulada hoy. En F5 será la llamada gRPC.'],
+    ['Segundo estado', 'success o empty, según haya viajes.'],
+  ])),
+
+  vis('Taller: saldo y últimos viajes', tiles([
+    ['1. Evento', 'BalanceRequested con el número de la tarjeta activa.', P.blue],
+    ['2. Estado', 'BalanceState con status y copyWith con clearError.', P.purple],
+    ['3. Bloc', 'Datos en memoria, Future.delayed y simulateFailure.', P.green],
+    ['4. Pantalla', 'Un BlocBuilder con skeleton, datos, vacío y error con Reintentar.', P.orange],
+  ], 2) + FD('<div class="ask">Prueben los tres casos: Ana, Sofía y el error simulado.</div>', 4), { html: true, kicker: 'Rama f2' }),
+
+  vis('Para llevar', tiles([
+    ['Un status, no varios bool', 'Sin combinaciones imposibles.', P.blue],
+    ['Vacío no es error', 'Tiene su propio dibujo.', P.purple],
+    ['null no borra', 'En copyWith, null es "no lo cambies".', P.green],
+    ['Un evento, varios estados', 'El mismo BlocBuilder los dibuja todos.', P.orange],
+  ], 2), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Propiedades ACID en el recaudo del MIO — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+/* Caso del recaudo del MIO. Pasaje 3.500 y saldos: cifras supuestas del curso, no datos reales de MetroCali. */
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, server, bus, payCard, validator, coin, envelope,
+  lock, bolt, cross, check, logSheet, gear, tunnel, noSignal, big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+// ── piezas propias ──
+const letter = (l, name, sub, bg) => statement(`<span style="font-size:190px;line-height:.9;display:block">${l}</span>${name}`, bg, sub);
+const stampBox = (x, y, text, c, w = 300) => at(x, y, 1, R(-w / 2, -36, w, 72, 'rgba(255,255,255,.9)', { r: 14, stroke: c, sw: 6 }) + T(0, 13, text, { size: 30, c, w: 900, ls: 2 }));
+// fila de operación con su estado (pendiente / ok / falla)
+const opRow = (x, y, text, state) => R(x, y - 26, 380, 52, state === 'err' ? tint.orange : state === 'ok' ? tint.green : '#fff', { r: 12, stroke: state === 'err' ? P.orange : state === 'ok' ? P.green : P.gray2, sw: 2.5 })
+  + T(x + 20, y + 7, text, { a: 'start', size: 20, w: 800 }) + (state === 'ok' ? check(x + 350, y, .8) : state === 'err' ? cross(x + 350, y, .8) : '');
+// barra de un diagrama de Gantt
+const bar = (x1, x2, y, text, c, o = {}) => R(x1, y - 24, x2 - x1, 48, c, { r: 10, op: o.op }) + T((x1 + x2) / 2, y + 7, text, { size: o.size || 17, c: o.tc || '#fff', w: 800 });
+const hatch = (x1, x2, y, text) => `<defs><pattern id="hz" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="12" fill="#fde68a"/></pattern></defs>`
+  + R(x1, y - 24, x2 - x1, 48, 'url(#hz)', { r: 10, stroke: '#d97706', sw: 2 }) + T((x1 + x2) / 2, y + 7, text, { size: 17, c: '#92400e', w: 800 });
+// medidor de saldo: v en [-3000, 6000] → ángulo 180°..0°
+const G = { cx: 360, cy: 400, r: 250 };
+const ang = (v) => 180 - (v + 3000) / 9000 * 180;
+const pt = (v, r) => { const a = ang(v) * Math.PI / 180; return [G.cx + r * Math.cos(a), G.cy - r * Math.sin(a)]; };
+const arc = (v1, v2, c) => { const [x1, y1] = pt(v1, G.r), [x2, y2] = pt(v2, G.r); return `<path d="M${x1},${y1} A${G.r},${G.r} 0 0 1 ${x2},${y2}" fill="none" stroke="${c}" stroke-width="40"/>`; };
+const needle = (v, c = P.ink) => { const [x, y] = pt(v, 215); return `<path d="M${G.cx},${G.cy} L${x},${y}" stroke="${c}" stroke-width="9" stroke-linecap="round"/>` + Ci(G.cx, G.cy, 16, c); };
+const swingNeedle = (from, to, i, c) => F(needle(to, c), i, 'swing', `--rot:${ang(to) - ang(from)}deg;--ox:${G.cx}px;--oy:${G.cy}px`);
+// bus visto desde arriba, para el patio
+const busTop = (x, y, c, label) => R(x - 34, y - 80, 68, 160, c, { r: 14 }) + [-52, -22, 8, 38].map((d) => R(x - 24, y + d, 48, 20, '#fff', { r: 4, op: .85 })).join('') + T(x, y + 112, label, { size: 18, w: 800 });
+
+const slides = [
+  // 1
+  icesi.titleSlideA('Propiedades ACID en escenarios reales', 'El recaudo del MIO <span class="slide-footer-tag">Semana 8 · Sesión 3</span>'),
+
+  // 2
+  statement('Un pasajero pasa su tarjeta.<br>El recaudo hace <em>dos</em> escrituras.', P.blue, 'Descontar el pasaje del saldo y registrar el viaje. Pasaje de 3.500: cifra supuesta.'),
+
+  // 3 — la validación
+  vis('Una validación del MIO',
+    bus(190, 320, P.blue, 1.5) + validator(420, 310, 1.1)
+    + fly(payCard(420, 175, P.purple, .7), 0, -260, -40)
+    + F(arrow(462, 300, 548, 300, { wd: 5 }) + fly(coin(500, 260, .9), 0, -60, 40), 0)
+    + server(620, 300, P.purple, 1.1, 'Recaudo')
+    + panel(760, 30, 205, 170, 'Saldo', P.blue) + panel(990, 30, 205, 170, 'Viajes', P.purple)
+    + stages([[T(862, 160, '5.000', { size: 50, w: 900 }), null], [T(862, 160, '1.500', { size: 50, c: P.blue, w: 900 }), 1]])
+    + stages([[T(1092, 160, '0', { size: 50, w: 900 }), null], [T(1092, 160, '1', { size: 50, c: P.purple, w: 900 }), 1]])
+    + F(arrow(672, 270, 780, 210, { k: -10 }) + arrow(672, 290, 1000, 210, { k: -40 }), 1)
+    + F(T(975, 270, 'LIQUIDACIÓN QUINCENAL POR OPERADOR', { size: 15, c: P.muted, w: 800, ls: 1.5 })
+      + [[820, 150, P.blue, 'Op. A'], [960, 110, P.purple, 'Op. B'], [1100, 170, P.green, 'Op. C']]
+        .map(([x, h, c, l]) => F(R(x - 40, 480 - h, 80, h, c, { r: 8 }), 2, 'grow') + T(x, 506, l, { size: 16, c: P.muted, w: 800 })).join('')
+      + R(760, 480, 430, 3, P.gray2, { r: 0 }), 2)
+  , { kicker: 'Tarjeta, validador, recaudo, base de datos' }),
+
+  // 4 — las cuatro promesas
+  vis('Cuatro promesas', [
+    ['A', 'Atomicidad', 'Todo o nada', 'PostgreSQL*', P.blue],
+    ['C', 'Consistencia', 'De válido a válido', 'PostgreSQL y tu código', P.green],
+    ['I', 'Aislamiento', 'Como si fueran en fila', 'PostgreSQL, según el nivel', P.purple],
+    ['D', 'Durabilidad', 'Lo confirmado sobrevive', 'PostgreSQL (WAL)', P.orange]]
+    .map(([l, n, p, w, c], k) => {
+      const x = 152 + k * 304;
+      return F(Ci(x, 150, 105, c) + T(x, 190, l, { size: 120, c: '#fff', w: 900 }) + T(x, 300, n, { size: 26 }) + T(x, 334, p, { size: 19, c: P.muted, w: 700 })
+        + chip(x, 395, w, c, { solid: false, size: 15, w: 260, h: 38 }), k, 'pop');
+    }).join('')
+    + F(T(608, 480, '* El motor de base de datos lo garantiza, si tu código pone bien los límites de la transacción.', { size: 18, c: P.text, w: 700 }), 4)
+  , { kicker: 'ACID y quién responde por cada letra' }),
+
+  // 5
+  letter('A', 'Atomicidad', 'Descontar y registrar: las dos o ninguna.', P.blue),
+
+  // 6 — atomicidad: comparación lado a lado
+  vis('Cobrado y sin viaje', [[20, 'Sin transacción', P.orange, false], [626, 'Con transacción', P.green, true]].map(([x, title, c, tx]) =>
+    panel(x, 10, 570, 470, title, c)
+    + stages([[opRow(x + 95, 110, 'descontar 3.500', 'idle'), null], [opRow(x + 95, 110, 'descontar 3.500', 'ok'), 0]])
+    + stages([[opRow(x + 95, 180, 'registrar el viaje', 'idle'), null], [F(opRow(x + 95, 180, 'registrar el viaje', 'err'), 1, 'shake'), 1]])
+    + stages([[big(x + 170, 330, '5.000', 'SALDO', P.ink, { size: 56 }), null], [big(x + 170, 330, '1.500', 'SALDO', P.blue, { size: 56 }), 0],
+      [big(x + 170, 330, tx ? '5.000' : '1.500', 'SALDO', tx ? P.okDark : P.errDark, { size: 56 }), 2]])
+    + big(x + 430, 330, '0', 'VIAJES', P.ink, { size: 56 })
+    + F(stampBox(x + 285, 420, tx ? 'ROLLBACK' : 'COBRADO SIN VIAJE', tx ? P.green : P.orange, tx ? 240 : 380), 2, 'stamp')
+  ).join(''), { kicker: 'Si falla la segunda escritura' }),
+
+  // 7
+  letter('C', 'Consistencia', 'La base cuida unas reglas; tu código, las demás.', P.green),
+
+  // 8 — medidor de saldo
+  vis('Un saldo que no alcanza',
+    arc(-3000, 0, P.orange) + arc(0, 6000, P.green)
+    + [[-3000, '−3.000'], [0, '0'], [3000, '3.000'], [6000, '6.000']].map(([v, l]) => { const end = v === -3000 || v === 6000; const [x, y] = pt(v, end ? G.r : G.r + 46); return T(x, y + (end ? 44 : 6), l, { size: 17, c: P.muted, w: 800 }); }).join('')
+    + stages([[needle(2000), null], [swingNeedle(2000, -1500, 0, P.orange), 0], [swingNeedle(-1500, 2000, 1, P.okDark), 1]])
+    + stages([[T(G.cx, 475, 'saldo: 2.000', { size: 30, w: 900 }), null], [T(G.cx, 475, 'saldo: −1.500', { size: 30, c: P.errDark, w: 900 }), 0], [T(G.cx, 475, 'saldo: 2.000', { size: 30, c: P.okDark, w: 900 }), 1]])
+    + F((() => { const [x1, y1] = pt(0, G.r - 40), [x2, y2] = pt(0, G.r + 30); return `<path d="M${x1},${y1} L${x2},${y2}" stroke="${P.ink}" stroke-width="12" stroke-linecap="round"/>`; })()
+      + chip(pt(0, G.r + 90)[0] - 40, pt(0, G.r + 90)[1], 'CHECK (saldo >= 0)', P.ink, { size: 16, w: 210 }), 1, 'pop')
+    + chip(870, 70, 'Pasaje: 3.500', P.purple, { size: 22, w: 260, h: 52 }) + chip(870, 140, 'Saldo: 2.000', P.blue, { size: 22, w: 260, h: 52 })
+    + stages([[T(870, 260, 'El UPDATE descuenta', { size: 24, w: 800 }) + T(870, 292, 'sin revisar el saldo.', { size: 24, w: 800 }), null],
+      [T(870, 260, 'Sin la regla declarada,', { size: 24, c: P.errDark, w: 800 }) + T(870, 292, 'la base acepta −1.500.', { size: 24, c: P.errDark, w: 800 }), 0],
+      [T(870, 260, 'Con CHECK, la base rechaza', { size: 24, c: P.okDark, w: 800 }) + T(870, 292, 'el UPDATE y todo se revierte.', { size: 24, c: P.okDark, w: 800 }), 1]])
+  , { kicker: 'Pasaje 3.500, saldo 2.000' }),
+
+  // 9 — quién cuida cada regla
+  vis('¿Quién cuida cada regla?',
+    F(R(20, 10, 570, 480, tint.blue, { r: 24 }) + db(130, 130, P.blue, 1.1) + T(330, 110, 'En la base', { size: 30, c: P.blue, w: 900 })
+      + T(330, 145, 'la cumple cualquier programa', { size: 18, c: P.text, w: 700 })
+      + ['CHECK (saldo >= 0)', 'FOREIGN KEY viaje → tarjeta', 'UNIQUE (bus, lectura)'].map((t, k) => chip(305, 270 + k * 70, t, P.blue, { size: 19, w: 480, h: 50 })).join(''), 0, 'pop')
+    + F(R(626, 10, 570, 480, tint.purple, { r: 24 }) + gear(736, 130, P.purple, 1.3) + T(950, 110, 'En tu código', { size: 30, c: P.purple, w: 900 })
+      + T(950, 145, 'en la misma transacción', { size: 18, c: P.text, w: 700 })
+      + chip(911, 270, 'Transbordo gratis:', P.purple, { size: 19, w: 480, h: 50 })
+      + T(911, 340, 'dentro de 60 minutos y en otra ruta.', { size: 20, w: 700 })
+      + T(911, 390, 'Depende de varias filas y del tiempo:', { size: 18, c: P.text, w: 600 }) + T(911, 418, 'no cabe en un CHECK.', { size: 18, c: P.text, w: 600 }), 1, 'pop')
+  , { kicker: 'Consistencia' }),
+
+  // 10
+  letter('I', 'Aislamiento', 'La misma tarjeta, en dos torniquetes, al mismo tiempo.', P.purple),
+
+  // 11 — Gantt: actualización perdida
+  vis('Entraron dos, se cobró uno',
+    T(20, 125, 'Torniquete 1', { a: 'start', size: 21 }) + T(20, 265, 'Torniquete 2', { a: 'start', size: 21 })
+    + R(190, 360, 660, 4, P.gray2, { r: 0 }) + T(850, 392, 'tiempo →', { a: 'end', size: 16, c: P.muted, w: 800 })
+    + F(bar(200, 400, 120, 'lee 5.000', P.blue) + bar(260, 460, 260, 'lee 5.000', P.purple), 0, 'pop')
+    + F(T(330, 180, '5.000 − 3.500 = 1.500', { size: 17, c: P.blue, w: 800 }) + T(390, 320, '5.000 − 3.500 = 1.500', { size: 17, c: P.purple, w: 800 }), 1)
+    + F(bar(480, 680, 120, 'escribe 1.500', P.blue) + bar(620, 840, 260, 'escribe 1.500', P.orange), 2, 'pop')
+    + F(arrow(730, 235, 640, 150, { c: P.orange, label: 'la pisa', lx: 740, ly: 200 }), 2)
+    + panel(910, 30, 280, 200, 'Saldo', P.blue) + panel(910, 260, 280, 200, 'Viajes', P.purple)
+    + stages([[T(1050, 180, '5.000', { size: 54, w: 900 }), null], [T(1050, 180, '1.500', { size: 54, c: P.errDark, w: 900 }), 2]])
+    + stages([[T(1050, 410, '0', { size: 54, w: 900 }), null], [T(1050, 410, '2', { size: 54, c: P.errDark, w: 900 }), 2]])
+    + F(R(20, 430, 860, 60, tint.orange, { r: 16 }) + T(450, 469, 'Actualización perdida: cada una fue correcta sola; juntas, no.', { size: 21, c: P.errDark, w: 800 }), 3)
+  , { kicker: 'Leer, calcular en Java, escribir' }),
+
+  // 12 — Gantt: la base hace la cuenta
+  vis('Que la base haga la cuenta',
+    T(20, 125, 'Torniquete 1', { a: 'start', size: 21 }) + T(20, 265, 'Torniquete 2', { a: 'start', size: 21 })
+    + R(190, 360, 660, 4, P.gray2, { r: 0 }) + T(850, 392, 'tiempo →', { a: 'end', size: 16, c: P.muted, w: 800 })
+    + F(bar(200, 520, 120, 'UPDATE … saldo >= 3500', P.blue) + lock(545, 120, P.blue, .9), 0, 'pop')
+    + F(hatch(260, 520, 260, 'espera el bloqueo'), 1, 'pop')
+    + F(bar(530, 840, 260, 've 1.500 < 3.500 → 0 filas', P.orange, { size: 16 }), 2, 'pop')
+    + panel(910, 30, 280, 200, 'Saldo', P.blue) + panel(910, 260, 280, 200, 'Viajes', P.purple)
+    + stages([[T(1050, 180, '5.000', { size: 54, w: 900 }), null], [T(1050, 180, '1.500', { size: 54, c: P.okDark, w: 900 }), 0]])
+    + stages([[T(1050, 410, '0', { size: 54, w: 900 }), null], [T(1050, 410, '1', { size: 54, c: P.okDark, w: 900 }), 0]])
+    + F(R(20, 430, 860, 60, tint.green, { r: 16 }) + T(450, 469, 'La segunda es rechazada: como si hubieran pasado en fila.', { size: 21, c: P.okDark, w: 800 }), 3)
+  , { kicker: 'La resta y la condición, en una sola sentencia' }),
+
+  // 13 — código
+  two('En Hibernate: una sola sentencia', codeSteps(`
+int filas = session.createMutationQuery("""
+        update Tarjeta t set t.saldo = t.saldo - :tarifa
+        where t.id = :id and t.saldo >= :tarifa""")
+    .setParameter("tarifa", TARIFA)
+    .setParameter("id", tarjetaId)
+    .executeUpdate();
+if (filas == 0) throw new SaldoInsuficienteException(tarjetaId);`, '2|3|6|7'), notes([
+    ['La base resta', 'No hay un saldo leído antes, en Java, que pueda estar viejo.'],
+    ['Condición fresca', 'Se evalúa con el valor <b>más reciente</b> de la fila, después de esperar el bloqueo.'],
+    ['Salta la sesión', '<code>executeUpdate()</code> escribe directo: si la <code>Tarjeta</code> ya estaba cargada, queda vieja en memoria.'],
+    ['0 filas = sin saldo', 'La excepción revierte la transacción: el viaje no se registra.'],
+  ])),
+
+  // 14
+  letter('D', 'Durabilidad', '¿Qué significa que el commit responda?', P.orange),
+
+  // 15 — WAL y corte de energía
+  vis('Lo confirmado sobrevive',
+    server(110, 250, P.purple, 1.2, 'Recaudo') + db(520, 250, P.blue, 1.3, 'PostgreSQL')
+    + logSheet(960, 250, [], P.navy, 1.25)
+    + F(arrow(170, 230, 440, 230, { label: 'COMMIT' }) + arrow(600, 230, 840, 230, { label: 'escribe y fuerza al disco' }), 0)
+    + fly(T(880, 220, 'viaje 81 · saldo 1.500', { a: 'start', size: 17, c: P.text, w: 800 }) + T(880, 250, 'COMMIT', { a: 'start', size: 17, c: P.okDark, w: 900 }), 0, -300, 0)
+    + F(arrow(440, 290, 170, 290, { c: P.green, label: 'commit() retorna', ly: 335 }), 1)
+    + stages([none, [R(-10, -10, 1236, 540, '#0f0e2e', { r: 24, op: .82 }) + bolt(608, 170, 2.2) + T(608, 440, 'corte de energía', { size: 34, c: '#fff', w: 900 }), 2], ['', 3]])
+    + F(arrow(880, 340, 590, 320, { c: P.green, k: 40, wd: 6, label: 'al reiniciar: rehace desde el WAL', ly: 420 }) + check(520, 120, 1.4), 3)
+    + F(R(20, 460, 1176, 56, tint.green, { r: 16 }) + T(608, 497, 'El viaje confirmado sigue ahí', { size: 23, c: P.okDark, w: 900 }), 3)
+  , { kicker: 'WAL: registro de escritura anticipada' }),
+
+  // 16 — matices
+  vis('Tres matices de la durabilidad', tiles([
+    ['synchronous_commit = off', 'El commit responde antes de escribir en disco. Una caída pierde lo último. Para estadísticas, no para un cobro.', P.orange],
+    ['Réplicas asíncronas', 'Si se pierde el principal, lo que no alcanzó a copiarse se pierde con él.', P.purple],
+    ['No es respaldo', 'Un <code>DELETE</code> sin <code>WHERE</code> también es durable. Contra errores humanos: copias de seguridad.', P.blue],
+  ], 3), { html: true }),
+
+  // 17
+  statement('Sin señal en el túnel, el validador guarda las lecturas<br>y las envía <em>en ráfaga</em>.', P.navy, 'El área financiera exige: cada lectura, una sola vez. Ni perdida ni duplicada.'),
+
+  // 18-19 — la ráfaga, sin y con clave
+  ...[false, true].map((clave) => vis(clave ? 'Con clave única: exactamente una vez' : 'Sin clave: el reenvío cobra dos veces',
+    tunnel(10, 170, 250, 250) + noSignal(135, 120, 1)
+    + stages([[bus(135, 370, P.blue, .8), null], [fly(bus(390, 370, P.blue, .8), 0, -255, 0), 0]])
+    + stages([[[0, 1, 2].map((k) => envelope(90 + k * 45, 290, P.purple, .55, `L${k + 1}`)).join(''), null],
+      [fly([0, 1, 2].map((k) => envelope(600 + k * 50, 150, P.purple, .7, `L${k + 1}`)).join(''), 0, -400, 120), 0]])
+    + server(650, 300, P.purple, 1.2, 'Recaudo')
+    + F(arrow(600, 360, 450, 360, { c: P.orange, dash: true }) + cross(520, 330, .9) + T(525, 420, 'el OK se pierde', { size: 18, c: P.errDark, w: 800 }), 1)
+    + F(fly([0, 1, 2].map((k) => envelope(600 + k * 50, 85, P.orange, .7, `L${k + 1}`)).join(''), 2, -170, 230) + T(650, 45, 'el bus reenvía', { size: 18, c: P.orange, w: 800 }), 2)
+    + R(880, 470, 300, 3, P.gray2, { r: 0 }) + T(1030, 505, 'A LIQUIDAR', { size: 16, c: P.muted, w: 800, ls: 1.5 })
+    + F(R(970, 470 - 170, 120, 170, P.green, { r: 10 }), 0, 'grow') + F(T(1030, 395, '$10.500', { size: 24, c: '#fff', w: 900 }), 0)
+    + (clave
+      ? F(chip(1030, 120, 'UNIQUE (bus_id, lectura_id)', P.green, { size: 16, w: 280 }) + T(1030, 175, '3 repetidas, ignoradas', { size: 20, c: P.okDark, w: 800 }), 3, 'pop')
+      : F(F(R(970, 130, 120, 170, P.orange, { r: 10 }), 3, 'grow') + T(1030, 225, '+$10.500', { size: 24, c: '#fff', w: 900 }) + T(1030, 112, '$21.000', { size: 28, c: P.errDark, w: 900 }) + T(1030, 80, '6 validaciones', { size: 17, c: P.errDark, w: 800 }), 3))
+    + F(R(20, 460, 840, 56, clave ? tint.green : tint.orange, { r: 16 })
+      + T(440, 496, clave ? 'Al menos una vez (reenvío) + idempotencia (clave) = exactamente una vez' : 'Cada transacción cumplió ACID, y aun así el resultado está mal', { size: 19, c: clave ? P.okDark : P.errDark, w: 800 }), 4)
+  , { kicker: clave ? 'Idempotencia' : 'ACID protege una ejecución, no un mensaje repetido' })),
+
+  // 20 — código
+  two('La clave que hace idempotente la escritura', codeSteps(`
+-- una vez, en el esquema
+ALTER TABLE validacion ADD CONSTRAINT validacion_unica
+    UNIQUE (bus_id, lectura_id);
+
+-- por cada lectura de la ráfaga, en una transacción
+insert into validacion (bus_id, lectura_id, tarjeta_id, momento)
+values (:bus, :lectura, :tarjeta, :momento)
+on conflict (bus_id, lectura_id) do nothing;`, '2-3|6-7|8', 'sql'), notes([
+    ['La clave', 'El bus y su número de lectura identifican <b>cada lectura</b>. La base no acepta dos iguales.'],
+    ['Una transacción', 'Toda la ráfaga junta: quedan todas las lecturas nuevas o ninguna, y el bus puede reenviarla completa.'],
+    ['Sin error', '<code>on conflict … do nothing</code> (PostgreSQL) ignora la repetida. Atrapar la excepción no sirve: tras un error, la transacción queda abortada.'],
+  ])),
+
+  // 21
+  statement('Dos reguladores, una regla del patio:<br><em>siempre un bus de reserva</em>.', P.green, 'Cada uno quiere despachar un bus de reserva, al mismo tiempo.'),
+
+  // 22 — write skew en el patio
+  vis('Los dos despachan; el patio queda vacío',
+    R(380, 20, 460, 400, '#e5e7eb', { r: 20 }) + T(610, 56, 'PATIO · RESERVAS', { size: 16, c: P.muted, w: 900, ls: 2 })
+    + [480, 740].map((x) => R(x - 55, 90, 110, 210, 'none', { r: 6, stroke: '#fff', sw: 4, dash: true })).join('')
+    + stages([[busTop(480, 195, '#C9CF3F', 'B1'), null], [fly(busTop(480, 195, P.gray2, 'B1 salió'), 2, 0, 0), 2]])
+    + stages([[busTop(740, 195, '#C9CF3F', 'B2'), null], [fly(busTop(740, 195, P.gray2, 'B2 salió'), 2, 0, 0), 2]])
+    + fly(busTop(318, 195, P.blue, ''), 2, 162, 0) + fly(busTop(902, 195, P.purple, ''), 2, -162, 0)
+    + stages([[chip(610, 370, 'reservas: 2', P.blue, { size: 20, w: 220 }), null], [F(chip(610, 370, 'reservas: 0', P.orange, { size: 20, w: 220 }), 2, 'shake'), 2]])
+    + person(150, 230, P.blue, 1.3) + T(150, 320, 'Regulador 1', { size: 20 }) + person(1070, 230, P.purple, 1.3) + T(1070, 320, 'Regulador 2', { size: 20 })
+    + stages([none, [chip(150, 110, 'Hay 2 reservas', P.blue, { size: 18, w: 210 }) + chip(1070, 110, 'Hay 2 reservas', P.purple, { size: 18, w: 210 }), 0],
+      [chip(150, 110, '2 > 1: despacho B1', P.blue, { size: 18, w: 230 }) + chip(1070, 110, '2 > 1: despacho B2', P.purple, { size: 18, w: 230 }), 1]])
+    + stages([none, [R(20, 450, 1176, 60, tint.orange, { r: 16 }) + T(608, 489, 'Cada decisión era válida sola. Juntas dejan el patio sin reservas: write skew.', { size: 21, c: P.errDark, w: 800 }), 2],
+      [R(20, 450, 1176, 60, tint.blue, { r: 16 }) + T(608, 489, 'Escriben filas distintas: ningún bloqueo de fila las detiene.', { size: 21, c: P.blue, w: 800 }), 3]])
+  , { kicker: 'Write skew' }),
+
+  // 23 — niveles
+  vis('¿Qué nivel de aislamiento lo evita?', [
+    ['Read Committed', 'por defecto en PostgreSQL y Oracle', '0', P.orange, 'las dos confirman'],
+    ['Repeatable Read', 'por defecto en MySQL (InnoDB)', '0', P.orange, 'cada una ve su foto del inicio'],
+    ['Serializable', 'una falla con 40001 y reintenta', '1', P.green, 'al reintentar ve 1 y se niega']]
+    .map(([n, sub, v, c, why], k) => {
+      const x = 30 + k * 395;
+      return F(R(x, 10, 365, 470, '#fff', { r: 24, stroke: c, sw: 4 }) + R(x, 10, 365, 90, c, { r: 24 }) + R(x, 70, 365, 30, c, { r: 0 })
+        + T(x + 182, 55, n, { size: 26, c: '#fff', w: 900 }) + T(x + 182, 86, sub, { size: 15, c: '#fff', w: 700 })
+        + T(x + 182, 150, 'RESERVAS AL FINAL', { size: 15, c: P.muted, w: 800, ls: 1.5 }) + T(x + 182, 310, v, { size: 170, c, w: 900 })
+        + T(x + 182, 400, why, { size: 19, w: 700 }), k, 'pop');
+    }).join('')
+  , { kicker: 'Write skew según el nivel' }),
+
+  // 24 — tres salidas
+  vis('Tres salidas', tiles([
+    ['Serializable + reintento', 'La base detecta el conflicto y aborta una (<code>40001</code>). Costo: reintentar todo.', P.blue, svgIcon(Ci(0, 0, 24, 'none', { stroke: '#fff', sw: 5 }) + `<path d="M24,0 L32,-10 M24,0 L14,-8" stroke="#fff" stroke-width="5" stroke-linecap="round"/>`)],
+    ['Bloquear lo que se lee', '<code>select … for update</code> antes de decidir. Costo: las del patio van de una en una.', P.purple, svgIcon(lock(0, 4, '#fff', 1.2))],
+    ['Volver la regla una fila', 'Contador por patio con <code>CHECK (reservas &gt;= 1)</code>. Costo: un dato derivado que mantener.', P.green, svgIcon(R(-26, -22, 52, 44, '#fff', { r: 8 }) + T(0, 10, '≥1', { size: 22, c: P.green, w: 900 }))],
+  ], 3), { html: true, kicker: 'Write skew' }),
+
+  // 25 — reintento
+  two('El reintento ante 40001', codeSteps(`
+for (int intento = 1; ; intento++) {
+    try (Session session = sessionFactory.openSession()) {
+        session.doWork(c -> c.setTransactionIsolation(
+                Connection.TRANSACTION_SERIALIZABLE));
+        Transaction tx = session.beginTransaction();
+        try {
+            long reservas = contarReservas(session, patioId);
+            if (reservas <= 1) throw new SinReservasException(patioId);
+            session.find(Bus.class, busId).despachar(ruta);
+            tx.commit();
+            return;
+        } catch (RuntimeException e) {
+            if (tx.isActive()) tx.rollback();
+            if (!esFalloDeSerializacion(e) || intento == 3) throw e;
+        }
+    }
+}`, '2|3-5|7-8|12-14'), notes([
+    ['Sesión nueva', 'Cada intento abre una sesión nueva: la anterior ya no sirve.'],
+    ['Nivel antes de empezar', 'Se fija en la conexión <b>antes</b> de <code>beginTransaction()</code>.'],
+    ['Leer adentro', 'La regla se revisa <b>dentro</b> de la transacción serializable: así la base sabe qué leíste.'],
+    ['Reintentar con límite', 'Solo ante <code>SQLState 40001</code>. Cualquier otro error se propaga.'],
+  ])),
+
+  // 26 — lo que ACID no cubre
+  vis('Lo que ACID no cubre',
+    Ci(608, 260, 130, P.blue) + T(608, 250, 'ACID', { size: 44, c: '#fff', w: 900, ls: 3 }) + T(608, 285, 'una transacción', { size: 17, c: '#fff', w: 700 }) + T(608, 308, 'en una base', { size: 17, c: '#fff', w: 700 })
+    + [[200, 90, 'La pasarela de pagos', 'no participa: sagas', P.orange, 470, 190], [1016, 90, 'Mensajes repetidos', 'idempotencia', P.purple, 746, 190],
+       [200, 430, 'Reglas no declaradas', 'la base no las conoce', P.green, 470, 330], [1016, 430, 'La "C" de CAP', 'réplicas, no integridad', P.navy, 746, 330]]
+      .map(([x, y, t, s, c, ex, ey], k) => F(`<path d="M${x + (x < 608 ? 150 : -150)},${y} L${ex},${ey}" stroke="${c}" stroke-width="3" stroke-dasharray="8 7"/>`
+        + R(x - 170, y - 50, 340, 100, c, { r: 20 }) + T(x, y - 6, t, { size: 22, c: '#fff', w: 900 }) + T(x, y + 26, s, { size: 17, c: '#fff', w: 700 }), k, 'pop')).join('')
+  , { kicker: 'Fuera del círculo' }),
+
+  // 27 — para llevar
+  vis('Para llevar', tiles([
+    ['A, I y D: el motor', 'PostgreSQL las garantiza; la C depende de qué reglas existen.', P.blue],
+    ['Reglas a la base', 'Lo que cabe en <code>CHECK</code>, <code>FOREIGN KEY</code> o <code>UNIQUE</code>.', P.green],
+    ['Que la base cuente', 'Descuento y condición en una sola sentencia.', P.purple],
+    ['Reenvíos', 'ACID protege una ejecución: idempotencia con una clave.', P.orange],
+    ['Write skew', 'Serializable con reintento, o bloquear lo que se lee.', P.blue],
+  ], 3), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

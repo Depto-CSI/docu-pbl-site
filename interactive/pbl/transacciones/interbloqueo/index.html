@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interbloqueo (deadlock)</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-sequence.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+(function () {
+  var msg = function (from, to, label, kind, extra) { var m = { from: from, to: to, label: label, kind: kind }; for (var k in extra) m[k] = extra[k]; return m; };
+
+  var PH = ['Primeros bloqueos', 'Segundos bloqueos', 'Resultado'];
+  function build(o) {
+    var s = [];
+    var st = function (p, t, c, ms, t1, bd, t2) { s.push({ phase: p, title: t, caption: c, msgs: ms, state: { t1: t1, bd: bd, t2: t2 } }); };
+    if (!o.orden) {
+      st(0, 'T1 bloquea A', 'T1 transfiere de A a B: empieza por A.', [msg('t1', 'bd', 'LOCK A', 'ctl')], 'tiene A', 'A[T1]', '—');
+      st(0, 'T2 bloquea B', 'T2 transfiere de B a A: empieza por B.', [msg('t2', 'bd', 'LOCK B', 'ctl')], 'tiene A', 'A[T1] · B[T2]', 'tiene B');
+      st(1, 'T1 pide B', 'B lo tiene T2: T1 espera.', [msg('t1', 'bd', 'LOCK B', 'ctl')], 'espera B', 'A[T1] · B[T2]', 'tiene B');
+      st(1, 'T2 pide A', 'A lo tiene T1: T2 espera. Cada una espera a la otra y ninguna puede avanzar.', [msg('t2', 'bd', 'LOCK A', 'ctl')], 'espera B', 'ciclo de espera', 'espera A');
+      st(2, 'El motor rompe el ciclo', 'Detecta el interbloqueo y aborta una transacción (ERROR: deadlock detected). La otra continúa.', [msg('bd', 't2', 'ABORT', 'ctl', { lost: true })], 'obtiene B, commit', 'A[T1] · B[T1]', 'abortada: reintentar');
+    } else {
+      st(0, 'T1 bloquea A', 'Regla: bloquear siempre en orden de id (A antes que B).', [msg('t1', 'bd', 'LOCK A', 'ctl')], 'tiene A', 'A[T1]', '—');
+      st(0, 'T2 también pide A primero', 'Aunque transfiere de B a A, respeta el orden: espera por A sin tener nada.', [msg('t2', 'bd', 'LOCK A', 'ctl')], 'tiene A', 'A[T1]', 'espera A');
+      st(1, 'T1 bloquea B y confirma', 'Nadie tiene B: T1 termina y libera A y B.', [msg('t1', 'bd', 'LOCK B + COMMIT', 'data')], 'terminó', 'libre', 'espera A');
+      st(1, 'T2 avanza', 'Obtiene A y luego B.', [msg('t2', 'bd', 'LOCK A, LOCK B', 'ctl')], 'terminó', 'A[T2] · B[T2]', 'tiene A y B');
+      st(2, 'Sin interbloqueo', 'Hubo espera, pero nunca un ciclo: las dos transacciones terminan.', [msg('t2', 'bd', 'COMMIT', 'ctl')], 'terminó', 'libre', 'terminó');
+    }
+    return s;
+  }
+  DK.player({ wide: true, mount: document.getElementById('app'), ariaLabel: 'Dos transacciones bloquean filas en distinto orden y se interbloquean', phases: PH,
+    scene: function (svg) { return DK.sequence({ svg: svg, trayCount: 0, idleState: 'Esperando', phases: PH,
+      actors: [{ id: 't1', label: 'T1 (A → B)', icon: 'user' }, { id: 'bd', label: 'Base de datos', icon: 'lock' }, { id: 't2', label: 'T2 (B → A)', icon: 'user' }] }); },
+    build: build,
+    toggles: [{ key: 'orden', label: 'Bloquear siempre en el mismo orden', affectsPhase: 0 }],
+    intro: { kicker: 'DOS TRANSFERENCIAS CRUZADAS', title: 'Esperarse mutuamente', text: 'Mira cómo se forma el interbloqueo; luego activa la regla del orden fijo.' } });
+
+})();
+</script>
+</body>
+</html>

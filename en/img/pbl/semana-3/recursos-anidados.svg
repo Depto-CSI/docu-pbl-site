@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 640" width="100%" role="img" aria-labelledby="f6-ttl f6-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="f6-ttl">Tres recursos, uno dentro de otro: se abren en orden y se cierran al revés</title>
+  <desc id="f6-dsc">A la izquierda, tres cajas anidadas: Connection contiene a PreparedStatement, que contiene a ResultSet. Cada una dice qué retiene en el servidor. Se abren en el orden 1, 2 y 3 y se cierran en el orden inverso. A la derecha, el código con try-with-resources que hace exactamente eso.</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; }
+      .card{stroke-width:1.5;} .cont{fill:none;stroke:var(--line);stroke-width:1.25;stroke-dasharray:6 5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{font-size:14px;font-weight:600;}
+      .nb{fill:var(--ink-2);font-size:11.5px;}
+      .lbl{fill:var(--ink-3);font-size:11px;font-weight:500;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .chip{fill:#FFFFFF;font-size:11px;font-weight:700;}
+      .foot{fill:var(--ink-3);font-size:11px;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .link{fill:none;stroke-width:1.75;}
+      .dash{stroke-dasharray:6 5;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .f-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .f-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .f-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .f-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .f-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .f-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .f-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker>
+    <marker id="tri-indigo" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--indigo-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker>
+    <marker id="tri-teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--teal-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker>
+    <marker id="tri-amber" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--amber-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker>
+    <marker id="tri-rose" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--rose-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker>
+    <marker id="tri-violet" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--violet-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker>
+    <marker id="tri-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--green-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <marker id="tri-slate" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--slate-t)" stroke-width="1.5"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="1200" height="640" rx="16" style="fill:var(--bg)"/>
+  <text class="title" x="48" y="60" data-fit="1104">Tres recursos, uno dentro de otro: se abren en orden y se cierran al revés</text>
+  <text class="sub" x="48" y="86" data-fit="1104">try-with-resources cierra lo que declara en su paréntesis, en orden inverso, también cuando hay una excepción.</text>
+  <rect class="card n-teal" x="48" y="120" width="560" height="440" rx="14" />
+  <circle cx="76" cy="150" r="11" class="f-green"/>
+  <text class="chip" x="76" y="150" text-anchor="middle" dy="0.35em">1</text>
+  <text class="nt t-teal mono" x="98" y="155" data-fit="420" >Connection</text>
+  <text class="nb ink mono" x="76" y="182" data-fit="504" >con = dataSource.getConnection()</text>
+  <text class="nb" x="76" y="202" data-fit="504" >Retiene un proceso de PostgreSQL (máximo 100)</text>
+  <circle cx="580" cy="150" r="11" class="f-rose"/>
+  <text class="chip" x="580" y="150" text-anchor="middle" dy="0.35em">3</text>
+  <rect class="card n-indigo" x="80" y="224" width="496" height="304" rx="14" />
+  <circle cx="108" cy="254" r="11" class="f-green"/>
+  <text class="chip" x="108" y="254" text-anchor="middle" dy="0.35em">2</text>
+  <text class="nt t-indigo mono" x="130" y="259" data-fit="356" >PreparedStatement</text>
+  <text class="nb ink mono" x="108" y="286" data-fit="440" >ps = con.prepareStatement(sql)</text>
+  <text class="nb" x="108" y="306" data-fit="440" >Retiene la sentencia preparada</text>
+  <circle cx="548" cy="254" r="11" class="f-rose"/>
+  <text class="chip" x="548" y="254" text-anchor="middle" dy="0.35em">2</text>
+  <rect class="card n-amber" x="112" y="328" width="432" height="168" rx="14" />
+  <circle cx="140" cy="358" r="11" class="f-green"/>
+  <text class="chip" x="140" y="358" text-anchor="middle" dy="0.35em">3</text>
+  <text class="nt t-amber mono" x="162" y="363" data-fit="292" >ResultSet</text>
+  <text class="nb ink mono" x="140" y="390" data-fit="376" >rs = ps.executeQuery()</text>
+  <text class="nb" x="140" y="410" data-fit="376" >Retiene el cursor y las filas leídas</text>
+  <circle cx="516" cy="358" r="11" class="f-rose"/>
+  <text class="chip" x="516" y="358" text-anchor="middle" dy="0.35em">1</text>
+  <text class="nb mono" x="144" y="460" data-fit="380" >while (rs.next()) { … mapear(rs) … }</text>
+  <circle cx="60" cy="588" r="9" class="f-green"/>
+  <text class="chip" x="60" y="588" text-anchor="middle" dy="0.35em">1</text>
+  <text class="foot" x="76" y="592" data-fit="200" >orden en que se abren</text>
+  <circle cx="260" cy="588" r="9" class="f-rose"/>
+  <text class="chip" x="260" y="588" text-anchor="middle" dy="0.35em">1</text>
+  <text class="foot" x="276" y="592" data-fit="200" >orden en que se cierran</text>
+  <rect class="card n-slate" x="648" y="120" width="504" height="440" rx="14" />
+  <text class="h t-slate" x="672" y="148" data-fit="440" >CLIENTECRUD.BUSCAR</text>
+  <text class="nb ink mono" x="672" y="188" data-fit="410" style="white-space:pre">try (Connection con = dataSource.getConnection();</text>
+  <circle cx="1124" cy="184" r="10" class="f-green"/>
+  <text class="chip" x="1124" y="184" text-anchor="middle" dy="0.35em">1</text>
+  <text class="nb ink mono" x="672" y="218" data-fit="410" style="white-space:pre">     PreparedStatement ps = con.prepareStatement(sql)) {</text>
+  <circle cx="1124" cy="214" r="10" class="f-green"/>
+  <text class="chip" x="1124" y="214" text-anchor="middle" dy="0.35em">2</text>
+  <text class="nb ink mono" x="672" y="248" data-fit="410" style="white-space:pre">    ps.setString(1, documento);</text>
+  <text class="nb ink mono" x="672" y="278" data-fit="410" style="white-space:pre">    try (ResultSet rs = ps.executeQuery()) {</text>
+  <circle cx="1124" cy="274" r="10" class="f-green"/>
+  <text class="chip" x="1124" y="274" text-anchor="middle" dy="0.35em">3</text>
+  <text class="nb ink mono" x="672" y="308" data-fit="410" style="white-space:pre">        return rs.next() ? Optional.of(mapear(rs))</text>
+  <text class="nb ink mono" x="672" y="338" data-fit="410" style="white-space:pre">                         : Optional.empty();</text>
+  <text class="nb ink mono" x="672" y="368" data-fit="410" style="white-space:pre">    }</text>
+  <circle cx="1124" cy="364" r="10" class="f-rose"/>
+  <text class="chip" x="1124" y="364" text-anchor="middle" dy="0.35em">1</text>
+  <text class="nb ink mono" x="672" y="398" data-fit="410" style="white-space:pre">} catch (SQLException e) {</text>
+  <circle cx="1100" cy="394" r="10" class="f-rose"/>
+  <text class="chip" x="1100" y="394" text-anchor="middle" dy="0.35em">2</text>
+  <circle cx="1124" cy="394" r="10" class="f-rose"/>
+  <text class="chip" x="1124" y="394" text-anchor="middle" dy="0.35em">3</text>
+  <text class="nb ink mono" x="672" y="428" data-fit="410" style="white-space:pre">    throw new DataAccessException(…, e);</text>
+  <text class="nb ink mono" x="672" y="458" data-fit="410" style="white-space:pre">}</text>
+  <text class="nb" x="672" y="500" data-fit="460" >Al salir de cada bloque, por return o por excepción,</text>
+  <text class="nb" x="672" y="520" data-fit="460" >Java llama close() en orden inverso: rs, ps y con.</text>
+</svg>

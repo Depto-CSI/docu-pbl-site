@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ACID en una validación del MIO</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Las cuatro propiedades ACID sobre la misma operación: un pasajero valida su tarjeta del MIO en el torniquete (pasaje de
+   3.500, saldo inicial 5.000; cifras supuestas del curso). Cada propiedad es un modo del selector; el interruptor quita la
+   garantía para ver qué se rompe. Escena libre DK.canvas. Solo DATOS. */
+(function () {
+  var MODES = ['Atomicidad', 'Consistencia', 'Aislamiento', 'Durabilidad'];
+  var items = [
+    { id: 'tx', type: 'zone', shape: 'round', x: 372, y: 92, w: 236, h: 170, rx: 16, label: 'Transacción', lx: 386, ly: 116, hidden: true },
+    { id: 'pas', type: 'node', icon: 'user', x: 60, y: 160, size: 44, label: 'Pasajero', sub: 'tarjeta MIO' },
+    { id: 'val', type: 'node', icon: 'chip', x: 180, y: 160, size: 42, label: 'Validador', sub: 'torniquete A' },
+    { id: 'srv', type: 'node', icon: 'server', x: 300, y: 160, size: 44, label: 'Recaudo', sub: 'servicio Java' },
+    { id: 'op1', type: 'tag', x: 490, y: 150, w: 196, text: 'descontar 3.500 del saldo', hidden: true },
+    { id: 'op2', type: 'tag', x: 490, y: 212, w: 196, text: 'registrar el viaje', hidden: true },
+    { id: 'db', type: 'node', icon: 'database', x: 720, y: 74, size: 46, label: 'Base de datos' },
+    { id: 'vs', type: 'tag', x: 720, y: 150, w: 176, text: 'saldo: 5.000' },
+    { id: 'vv', type: 'tag', x: 720, y: 212, w: 176, text: 'viajes: 0' },
+    { id: 'pas2', type: 'node', icon: 'user', x: 60, y: 40, size: 36, label: 'Acompañante', sub: 'misma tarjeta', hidden: true },
+    { id: 'val2', type: 'node', icon: 'chip', x: 180, y: 40, size: 36, label: 'Validador', sub: 'torniquete B', hidden: true },
+  ];
+  var OPS = ['tx', 'op1', 'op2'];
+
+  function atomicidad(sin) {
+    var s = [];
+    s.push({ phase: 0, title: 'Pasa la tarjeta', focus: ['pas', 'val'], links: [{ from: 'pas', to: 'val', kind: 'ctl' }, { from: 'val', to: 'srv', kind: 'data' }],
+      caption: 'El validador envía la lectura al servicio de recaudo. Para el pasajero es una sola cosa: pagar y entrar.' });
+    s.push({ phase: 1, title: 'Dos escrituras, un solo bloque', focus: OPS, show: OPS, state: { vs: 'warn' }, text: { vs: 'saldo: 1.500 (pendiente)' },
+      links: [{ from: 'srv', to: 'op1', kind: 'data', curve: -8 }, { from: 'srv', to: 'op2', kind: 'data', curve: 8 }],
+      caption: 'Validar es descontar el pasaje y registrar el viaje, que es lo que después se liquida al operador. Van en la misma transacción.' });
+    s.push({ phase: 1, title: 'Falla el registro del viaje', focus: ['op2'], state: { op2: 'err', vs: 'warn' }, badge: { op2: { text: 'se cae la conexión', tone: 'err', pos: 'bottom' } },
+      caption: 'El INSERT del viaje no llega a la base. El descuento ya se había ejecutado.' });
+    s.push(sin
+      ? { phase: 2, title: 'Cobrado y sin viaje', focus: ['vs', 'vv'], state: { vs: 'err', vv: 'err', op2: 'err' }, text: { vs: 'saldo: 1.500', vv: 'viajes: 0' },
+          badge: { pas: { text: 'pagó y no entró', tone: 'err' } },
+          caption: 'Sin atomicidad, el descuento queda y el viaje no existe: el pasajero reclama y el recaudo no tiene qué liquidarle al operador.' }
+      : { phase: 2, title: 'Todo o nada', focus: ['tx', 'vs', 'vv'], state: { tx: 'err', vs: 'ok', vv: 'ok' }, text: { vs: 'saldo: 5.000', vv: 'viajes: 0' },
+          badge: { val: { text: 'intente de nuevo', tone: 'ctl' } },
+          caption: 'ROLLBACK: el descuento se deshace. El torniquete no abre y el pasajero puede volver a validar sin pagar dos veces.' });
+    return s;
+  }
+
+  function consistencia(sin) {
+    var s = [];
+    s.push({ phase: 0, title: 'Saldo que no alcanza', focus: ['pas', 'vs'], text: { vs: 'saldo: 2.000', op1: 'descontar 3.500 del saldo', op2: 'regla: saldo ≥ 0' },
+      links: [{ from: 'pas', to: 'val', kind: 'ctl' }, { from: 'val', to: 'srv', kind: 'data' }],
+      caption: 'Esta tarjeta tiene 2.000 y el pasaje cuesta 3.500.' });
+    s.push({ phase: 1, title: 'Una regla que siempre debe cumplirse', focus: ['op2'], show: OPS, text: { vs: 'saldo: 2.000' },
+      links: [{ from: 'srv', to: 'op1', kind: 'data', curve: -8 }],
+      caption: 'Consistencia: la transacción lleva la base de un estado válido a otro válido. Aquí la regla es «el saldo nunca es negativo».' });
+    s.push(sin
+      ? { phase: 2, title: 'La base acepta un saldo imposible', focus: ['vs'], state: { vs: 'err', op2: 'err' }, text: { vs: 'saldo: −1.500', vv: 'viajes: 1' },
+          caption: 'Si nadie la hace cumplir (ni una restricción en la tabla ni una validación en el servicio), la base guarda un saldo negativo: un viaje que nadie pagó.' }
+      : { phase: 2, title: 'La regla rechaza la transacción', focus: ['op2', 'vs'], state: { op2: 'ok', vs: 'ok', tx: 'err' }, text: { vs: 'saldo: 2.000' },
+          badge: { val: { text: 'saldo insuficiente', tone: 'err' } },
+          caption: 'CHECK (saldo >= 0) hace fallar el UPDATE y la transacción se revierte. La base cuida esta regla; reglas como el transbordo gratuito las cuida tu código.' });
+    return s;
+  }
+
+  function aislamiento(sin) {
+    var s = [], two = ['pas2', 'val2'];
+    s.push({ phase: 0, title: 'Una tarjeta, dos torniquetes', focus: ['val', 'val2'], show: two,
+      links: [{ from: 'pas', to: 'val', kind: 'ctl' }, { from: 'pas2', to: 'val2', kind: 'ctl' }],
+      caption: 'Dos personas validan la misma tarjeta casi al mismo tiempo en dos torniquetes. El saldo (5.000) alcanza para un solo pasaje.' });
+    s.push({ phase: 1, title: 'Las dos transacciones leen el saldo', focus: ['vs'], show: two,
+      links: [{ from: 'val', to: 'srv', kind: 'data', curve: -6 }, { from: 'val2', to: 'srv', kind: 'data', path: [206, 44, 276, 140], curve: -14 }],
+      badge: { val: { text: 'lee 5.000', tone: 'ctl' }, val2: { text: sin ? 'lee 5.000' : 'espera', tone: 'ctl', pos: 'right' } },
+      caption: sin ? 'Cada transacción lee 5.000 y calcula 5.000 − 3.500 = 1.500 por su cuenta.'
+        : 'Con UPDATE … WHERE saldo >= 3500 (o un bloqueo de la fila), la segunda espera a que la primera termine.' });
+    s.push(sin
+      ? { phase: 2, title: 'Entraron dos, se cobró uno', focus: ['vs', 'vv'], show: two, state: { vs: 'err', vv: 'err' }, text: { vs: 'saldo: 1.500', vv: 'viajes: 2' },
+          caption: 'Las dos escriben 1.500: la segunda pisa a la primera (actualización perdida). Cada transacción fue correcta sola; juntas, no.' }
+      : { phase: 2, title: 'Como si fueran en fila', focus: ['vs', 'val2'], show: two, state: { vs: 'ok', vv: 'ok', val2: 'err' }, text: { vs: 'saldo: 1.500', vv: 'viajes: 1' },
+          badge: { val2: { text: 'saldo insuficiente', tone: 'err', pos: 'right' } },
+          caption: 'La segunda ve el saldo ya descontado (1.500) y es rechazada. El resultado es el mismo que si hubieran pasado una después de la otra.' });
+    return s;
+  }
+
+  function durabilidad(sin) {
+    var s = [];
+    s.push({ phase: 0, title: 'Validación confirmada', focus: ['vs', 'vv'], state: { vs: 'ok', vv: 'ok' }, text: { vs: 'saldo: 1.500', vv: 'viajes: 1' },
+      links: [{ from: 'pas', to: 'val', kind: 'ctl' }, { from: 'val', to: 'srv', kind: 'data' }, { from: 'srv', to: 'vs', kind: 'data', curve: -10 }],
+      badge: { val: { text: 'abre', tone: 'ok' } },
+      caption: 'El COMMIT respondió «listo» y el torniquete abrió. El pasajero ya está adentro.' });
+    s.push({ phase: 1, title: 'Se va la luz en el centro de datos', focus: ['db'], state: { db: 'err', vs: 'dim', vv: 'dim' },
+      badge: { db: { text: 'reinicio', tone: 'err' } },
+      caption: 'Un segundo después, el servidor de la base se apaga de golpe y vuelve a arrancar.' });
+    s.push(sin
+      ? { phase: 2, title: 'El viaje confirmado desapareció', focus: ['vs', 'vv'], state: { vs: 'err', vv: 'err' }, text: { vs: 'saldo: 5.000', vv: 'viajes: 0' },
+          caption: 'El COMMIT respondió antes de que el cambio llegara al disco (por ejemplo, con synchronous_commit = off). Lo confirmado se perdió.' }
+      : { phase: 2, title: 'Lo confirmado sobrevive', focus: ['vs', 'vv'], state: { vs: 'ok', vv: 'ok' }, text: { vs: 'saldo: 1.500', vv: 'viajes: 1' },
+          caption: 'Antes de responder al COMMIT, PostgreSQL escribió el cambio en su registro (WAL) en disco. Al reiniciar lo vuelve a aplicar.' });
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Las cuatro propiedades ACID en la validación de una tarjeta del MIO, con y sin cada garantía',
+    phases: ['Llega', 'Transacción', 'Resultado'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 820, height: 290, trail: 'step', items: items }); },
+    toggles: [{ key: 'modo', type: 'select', label: 'Propiedad', options: MODES, value: 0, restart: 'first' },
+              { key: 'sin', label: 'Quitar la garantía', affectsPhase: 2 }],
+    build: function (o) { return [atomicidad, consistencia, aislamiento, durabilidad][o.modo || 0](!!o.sin); },
+    intro: { kicker: 'PASAJE 3.500 · SALDO INICIAL 5.000 · CIFRAS SUPUESTAS', title: 'ACID en una validación del MIO',
+      text: 'Elige una propiedad y recorre la validación. Luego activa «Quitar la garantía» para ver qué se rompe sin ella.' },
+  });
+})();
+</script>
+</body>
+</html>

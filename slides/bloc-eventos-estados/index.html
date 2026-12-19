@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>De setState a Bloc: eventos y estados — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, server, coin, flag, lock, bolt, cross, check,
+  big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+const fig = (name, alt) => `<img src="../../img/pbl/semana-9/${name}.svg" alt="${alt}" style="width:100%;max-height:540px;object-fit:contain">`;
+
+const slides = [
+
+  icesi.titleSlideA('De setState a Bloc: eventos y estados', 'Desarrollo frontend · F1 <span class="slide-footer-tag">Semana 9 · Sesión 1</span>'),
+
+  statement('La tarjeta activa se necesita<br>en <em>dos</em> pantallas.', P.blue, '¿Dónde vive el dato?'),
+
+  vis('Con setState y con Bloc', fig('setstate-vs-bloc', 'Con setState dos copias del dato; con Bloc un dato arriba de las dos pantallas'), { html: true }),
+
+  statement('Entra un evento,<br><em>sale un estado</em>.', P.purple, 'La vista avisa qué pasó. El Bloc decide qué cambia.'),
+
+  vis('La idea en una imagen', fig('bloc-ciclo', 'La vista envía un evento al Bloc y el Bloc le devuelve un estado'), { html: true }),
+
+  vis('Las tres piezas de un Bloc', fig('piezas-bloc', 'Eventos, estado y Bloc, un archivo cada uno'), { html: true }),
+
+  two('El manejador decide', codeSteps(`
+void _onCardRemoved(CardRemoved event, Emitter<CardsState> emit) {
+  if (event.number == state.activeNumber) {
+    return;
+  }
+  final cards =
+      state.cards.where((card) => card.number != event.number).toList();
+  emit(state.copyWith(cards: cards));
+}`, '1|2-4|5-6|7', 'dart'), notes([
+    ['Un manejador por evento', 'Lo registra <code>on&lt;CardRemoved&gt;</code> en el constructor del Bloc.'],
+    ['La regla vive aquí', 'La tarjeta activa no se quita: sale con <code>return</code> y no emite.'],
+    ['Una lista nueva', '<code>where</code> arma otra lista. La del estado anterior no se toca.'],
+    ['emit', 'Entrega el estado nuevo. Sin <code>emit</code>, la pantalla no cambia.'],
+  ])),
+
+  vis('copyWith: un estado nuevo, el anterior intacto', fig('copywith-estado', 'copyWith crea un estado nuevo que comparte la lista con el anterior'), { html: true }),
+
+  vis('BlocProvider arriba, BlocBuilder donde se dibuja', fig('arbol-provider', 'Árbol de widgets con BlocProvider en la raíz y dos BlocBuilder'), { html: true }),
+
+  vis('¿Bloc o setState?', tiles([
+    ['Al Bloc', 'Lo que usan dos pantallas o más: las tarjetas, la tarjeta activa, la sesión.', P.blue],
+    ['Al Bloc', 'Las reglas del negocio: no quitar la activa, máximo tres tarjetas.', P.purple],
+    ['Se queda en setState', 'Lo que solo le importa a un widget: el texto de un formulario, la pestaña elegida.', P.green],
+  ], 3), { html: true }),
+
+  vis('Taller: Mis tarjetas con CardsBloc', tiles([
+    ['1. Eventos', 'CardAdded, CardRemoved y ActiveCardSelected, en pasado.', P.blue],
+    ['2. Estado', 'CardsState con cards, activeNumber y copyWith.', P.purple],
+    ['3. Bloc', 'Un on&lt;Evento&gt; por evento. La regla de la activa, adentro.', P.green],
+    ['4. Conectar', 'BlocProvider en main.dart, BlocBuilder en las dos pantallas y add en cada acción.', P.orange],
+  ], 2) + FD('<div class="ask">Reto: máximo tres tarjetas, aplicado en el Bloc y no en la interfaz.</div>', 4), { html: true, kicker: 'Rama f1' }),
+
+  vis('Para llevar', tiles([
+    ['Entra un evento, sale un estado', 'La vista no cambia nada por su cuenta.', P.blue],
+    ['Eventos en pasado', 'Dicen qué pasó, no qué hacer.', P.purple],
+    ['El estado no se toca', 'Se reemplaza con copyWith.', P.green],
+    ['Las reglas, en el Bloc', 'No en un onPressed.', P.orange],
+  ], 2), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

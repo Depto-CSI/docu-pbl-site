@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control manual de transacciones con Hibernate — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, coin, envelope, flag, cross, check,
+  gear, monitor, big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+// ── piezas propias de esta presentación ──
+const pkg = (x, y, s = 1) => at(x, y, s, R(-24, -20, 48, 40, '#d97706', { r: 5 }) + R(-24, -20, 48, 12, '#f59e0b', { r: 5 }) + R(-4, -20, 8, 40, '#fde68a', { r: 0 }));
+const sqlCard = (x, y, text, c) => R(x - 130, y - 26, 260, 52, '#fff', { r: 10, stroke: c, sw: 3 }) + R(x - 130, y - 26, 14, 52, c, { r: 4 }) + T(x + 6, y + 7, text, { size: 18, c: P.ink, w: 800 });
+const stampBox = (x, y, text, c, w = 250) => at(x, y, 1, R(-w / 2, -40, w, 80, 'rgba(255,255,255,.88)', { r: 14, stroke: c, sw: 7 }) + T(0, 15, text, { size: 40, c, w: 900, ls: 3 }));
+const slab = (x, y, w, h, c, label, sub) => `<path d="M${x},${y} L${x + 30},${y - 22} H${x + w + 30} L${x + w},${y} Z" fill="${c}" opacity=".55"/>`
+  + R(x, y, w, h, c, { r: 6 }) + T(x + w / 2, y + h / 2 + (sub ? -2 : 8), label, { size: 24, c: '#fff', w: 800 }) + (sub ? T(x + w / 2, y + h / 2 + 26, sub, { size: 16, c: '#fff', w: 600 }) : '');
+
+const slides = [
+  // 1
+  icesi.titleSlideA('Control manual de transacciones', 'Java + Hibernate, sin frameworks <span class="slide-footer-tag">Semana 6 · Sesión 3</span>'),
+
+  // 2
+  statement('Vendes 2 unidades.<br>El sistema hace <em>dos</em> cosas.', P.blue, 'Descontarlas del inventario y registrar el pedido.'),
+
+  // 3 — la venta y su falla
+  vis('Una venta son dos escrituras',
+    person(120, 270, P.purple, 1.4) + chip(120, 370, 'compra 2', P.purple)
+    + panel(400, 40, 330, 210, 'Inventario', P.blue) + panel(400, 300, 330, 210, 'Pedidos', P.purple)
+    + stages([[big(565, 205, '5', 'STOCK', P.ink, { size: 92 }), null], [big(565, 205, '3', 'STOCK', P.blue, { size: 92 }), 0]])
+    + big(565, 465, '0', 'PEDIDOS', P.ink, { size: 92 })
+    + F(arrow(185, 240, 390, 150, { label: '−2', k: -20 }) + fly(pkg(800, 120) + pkg(850, 150), 0, -230, 0), 0)
+    + F(F(arrow(185, 300, 390, 400, { c: P.orange, k: 20, dash: true }) + cross(395, 400, 1.2), 1, 'shake'), 1)
+    + db(1040, 300, P.navy, 1.5)
+    + F(stampBox(1040, 300, 'A MEDIAS', P.orange, 270), 2, 'stamp')
+    + F(T(1040, 470, '2 unidades fuera', { size: 22, c: P.orange, w: 800 }) + T(1040, 500, 'y ningún pedido', { size: 22, c: P.orange, w: 800 }), 3)
+  , { kicker: 'Inventario y pedidos' }),
+
+  // 4
+  statement('Si falla el último paso,<br><em>¿qué queda en la base?</em>', P.purple),
+
+  // 5 — la transacción como caja sellada
+  vis('¿Qué es una transacción?',
+    R(330, 90, 520, 270, tint.blue, { r: 26, stroke: P.blue, sw: 5 }) + T(590, 132, 'TRANSACCIÓN', { size: 20, c: P.blue, w: 900, ls: 4 })
+    + stages([[fly(chip(590, 210, 'descontar 2 del stock', P.blue, { w: 360, h: 54, size: 22 }) + chip(590, 290, 'registrar el pedido', P.purple, { w: 360, h: 54, size: 22 }), 0, -600, -120), 0],
+      [chip(590, 210, 'descontar 2 del stock', P.gray2, { w: 360, h: 54, size: 22 }) + chip(590, 290, 'registrar el pedido', P.gray2, { w: 360, h: 54, size: 22 }), 2]])
+    + fly(R(316, 50, 548, 44, P.blue, { r: 14 }), 1, 0, -150)
+    + stages([none, [stampBox(930, 120, 'COMMIT', P.green), 1, 'stamp'], [stampBox(930, 120, 'ROLLBACK', P.orange, 290), 2, 'stamp']])
+    + stages([none, [check(380, 450, 1.4) + T(420, 459, 'Los dos cambios quedan, a la vez.', { a: 'start', size: 26, c: P.okDark, w: 800 }), 1],
+      [cross(380, 450, 1.4) + T(420, 459, 'Ninguno queda: como si nunca empezara.', { a: 'start', size: 26, c: P.errDark, w: 800 }), 2]])
+  , { kicker: 'Todo o nada' }),
+
+  // 6 — sus partes, en una línea de tiempo
+  vis('¿Qué la compone?',
+    R(90, 156, 1040, 10, P.gray2, { r: 5 })
+    + [['Inicio', 'beginTransaction()', P.blue], ['Operaciones', 'find · persist', P.purple], ['Una conexión', 'una Session', P.green],
+       ['Estado intermedio', 'solo tú lo ves', P.orange], ['Decisión', 'commit · rollback', P.blue], ['Cierre', 'session.close()', P.purple]]
+      .map(([t, code, c], k) => {
+        const x = 110 + k * 200;
+        return F(Ci(x, 161, 46, c) + T(x, 176, `${k + 1}`, { size: 40, c: '#fff', w: 900 }) + T(x, 255, t, { size: 22 })
+          + chip(x, 300, code, c, { solid: false, size: 16, w: 186, h: 38 }), k, 'pop');
+      }).join('')
+    + F(R(90, 400, 1040, 80, tint.yellow, { r: 18 }) + T(610, 450, 'Una transacción vive de 1 a 6: si algo falla antes de 5, se revierte.', { size: 22, c: P.ink, w: 800 }), 6)
+  , { kicker: 'Seis momentos' }),
+
+  // 7 — el estado intermedio
+  vis('Mientras no confirmes, nadie más lo ve',
+    monitor(250, 230, P.blue, 1.35) + T(250, 70, 'TU TRANSACCIÓN', { size: 17, c: P.blue, w: 900, ls: 2 })
+    + monitor(960, 230, P.purple, 1.35) + T(960, 70, 'OTRA CONEXIÓN', { size: 17, c: P.purple, w: 900, ls: 2 })
+    + stages([[T(250, 262, '5', { size: 96, w: 900 }), null], [T(250, 255, '3', { size: 96, c: P.orange, w: 900 }) + T(250, 292, 'pendiente', { size: 18, c: P.orange, w: 800 }), 0],
+      [T(250, 262, '3', { size: 96, c: P.okDark, w: 900 }), 2]])
+    + stages([[T(960, 262, '5', { size: 96, w: 900 }), null], [T(960, 262, '3', { size: 96, c: P.okDark, w: 900 }), 2]])
+    + stages([none, [R(575, 60, 60, 360, '#c7c7f7', { r: 10, op: .75 }) + [0, 1, 2, 3].map((k) => `<path d="M585,${110 + k * 80} L625,${80 + k * 80}" stroke="#fff" stroke-width="6" opacity=".8"/>`).join('')
+      + T(605, 460, 'lo pendiente no cruza', { size: 19, c: P.blue, w: 800 }), 1, 'pop'], ['', 2]])
+    + F(stampBox(605, 240, 'COMMIT', P.green), 2, 'stamp')
+    + stages([[T(605, 510, 'Las dos conexiones ven el mismo stock.', { size: 24, c: P.text, w: 700 }), null],
+      [T(605, 510, 'Tú ves 3 (pendiente); la otra conexión sigue viendo 5.', { size: 24, c: P.errDark, w: 800 }), 0],
+      [T(605, 510, 'Nadie más ve lo que no has confirmado.', { size: 24, c: P.blue, w: 800 }), 1],
+      [T(605, 510, 'Tras el COMMIT, todos ven 3.', { size: 24, c: P.okDark, w: 800 }), 2]])
+  , { kicker: 'El estado intermedio' }),
+
+  // 8
+  statement('¿En qué momento se confirma <em>cada</em> cambio?', P.orange, 'De eso depende lo que queda cuando algo falla.'),
+
+  // 9 — carriles: dónde va el commit
+  vis('Tres maneras de poner el COMMIT', (() => {
+    const lane = (y, label, sub, kind, i) => {
+      let g = T(20, y - 6, label, { a: 'start', size: 22, w: 800 }) + T(20, y + 22, sub, { a: 'start', size: 16, c: P.muted, w: 600 })
+        + R(300, y - 4, 560, 8, P.gray2, { r: 4 })
+        + R(320, y - 32, 200, 64, P.blue, { r: 12 }) + T(420, y + 7, 'UPDATE stock', { size: 19, c: '#fff', w: 800 })
+        + R(560, y - 32, 200, 64, P.purple, { r: 12 }) + T(660, y + 7, 'INSERT pedido', { size: 19, c: '#fff', w: 800 })
+        + cross(760, y - 30, 0.9);
+      if (kind === 'auto') g += flag(540, y - 6, P.green, .75);
+      if (kind === 'dao') g += R(312, y - 42, 216, 84, 'none', { r: 16, stroke: P.blue, sw: 3, dash: true }) + R(552, y - 42, 216, 84, 'none', { r: 16, stroke: P.purple, sw: 3, dash: true }) + flag(540, y - 6, P.green, .75);
+      if (kind === 'svc') g += R(306, y - 46, 476, 92, 'none', { r: 18, stroke: P.green, sw: 4, dash: true }) + flag(810, y - 6, P.gray2, .75);
+      return F(g, i, 'pop');
+    };
+    const res = (y, top, bottom, c, i) => F(R(900, y - 50, 300, 100, c, { r: 18 }) + T(1050, y - 8, top, { size: 22, c: '#fff', w: 900 }) + T(1050, y + 24, bottom, { size: 17, c: '#fff', w: 700 }), i, 'pop');
+    return lane(90, 'Autocommit', 'cada sentencia se confirma', 'auto', 0) + res(90, 'stock 3 · pedidos 0', 'el descuento ya era definitivo', P.orange, 1)
+      + lane(260, 'Una por DAO', 'cada método, su transacción', 'dao', 2) + res(260, 'stock 3 · pedidos 0', 'el mismo error, otro nombre', P.orange, 3)
+      + lane(430, 'Una en el servicio', 'la venta completa', 'svc', 4)
+      + res(430, 'stock 5 · pedidos 0', 'ROLLBACK: nada a medias', P.green, 5)
+      + F(arrow(745, 498, 330, 498, { c: P.green, k: -14, label: 'rollback', ly: 540 }), 5);
+  })(), { kicker: 'La bandera verde es el commit' }),
+
+  // 10 — dominios
+  vis('Se rompe igual en cualquier dominio', tiles([
+    ['Venta', 'Se descuenta el stock y falla el registro del pedido.', P.blue, svgIcon(pkg(0, 0, 1.2))],
+    ['Transferencia', 'Se retira de una cuenta y falla el depósito en la otra.', P.purple, svgIcon(coin(-16, 0, 1.1) + coin(16, 0, 1.1))],
+    ['Inscripción', 'Se ocupa el cupo y falla la matrícula.', P.green, svgIcon(person(0, 4, '#fff', .75))],
+    ['Factura', 'Se guarda el encabezado y falla una línea: el total no cuadra.', P.orange, svgIcon(R(-22, -28, 44, 56, '#fff', { r: 6 }) + R(-14, -16, 28, 5, P.orange, { r: 2 }) + R(-14, -4, 28, 5, P.orange, { r: 2 }) + R(-14, 8, 18, 5, P.orange, { r: 2 }))],
+  ], 2) + FD('<div class="ask">En cada caso de uso: si falla el último paso, ¿qué queda en la base?</div>', 4), { html: true, kicker: 'Mismo patrón, distinto negocio' }),
+
+  // 11
+  icesi.sectionSlideEGreen('Control manual con Hibernate', ''),
+
+  // 12 — el patrón línea a línea
+  two('El patrón, línea a línea', codeSteps(`
+public Pedido vender(long productoId, int cantidad) {
+    Session session = sessionFactory.openSession();
+    Transaction tx = null;
+    try {
+        tx = session.beginTransaction();
+
+        Producto p = session.find(Producto.class, productoId);
+        p.setStock(p.getStock() - cantidad);
+
+        Pedido pedido = new Pedido(p, cantidad);
+        session.persist(pedido);
+
+        tx.commit();
+        return pedido;
+    } catch (RuntimeException e) {
+        if (tx != null && tx.isActive()) tx.rollback();
+        throw e;
+    } finally {
+        session.close();
+    }
+}`, '2-3|5|7-8|10-11|13|15-17|18-20'), notes([
+    ['Abrir', 'Una sesión = una conexión del pool. <code>tx</code> empieza en <code>null</code> para revisarla en el <code>catch</code>.'],
+    ['Inicio', '<code>beginTransaction()</code> apaga el autocommit. Desde aquí, nada se confirma solo.'],
+    ['Sin update', 'La entidad está <b>gestionada</b>: Hibernate detecta el cambio y genera el <code>UPDATE</code> en el flush.'],
+    ['Pendiente', '<code>persist</code> agenda el <code>INSERT</code>. Todo sigue sin confirmar.'],
+    ['Confirmar', '<code>commit()</code> hace flush y luego <code>COMMIT</code>. Una restricción violada aparece <b>aquí</b>.'],
+    ['Revertir y relanzar', 'Si tragas la excepción, quien llamó cree que la venta se hizo.'],
+    ['Cerrar siempre', 'El <code>finally</code> devuelve la conexión al pool, haya fallado o no.'],
+  ])),
+
+  // 13 — la bandeja de la sesión
+  vis('Hibernate escribe al final',
+    gear(110, 270, P.purple, 1.3) + T(110, 360, 'Tu servicio', { size: 20 })
+    + panel(330, 40, 420, 390, 'Session (memoria)', P.purple, { bg: tint.purple })
+    + db(1030, 300, P.navy, 1.6) + T(1030, 450, 'Base de datos', { size: 20 })
+    + F(arrow(170, 230, 320, 170, { label: 'setStock(3)', k: -20 }), 0)
+    + stages([none, [fly(sqlCard(540, 170, 'UPDATE producto', P.blue), 0, -300, 0), 0], ['', 2]])
+    + F(arrow(170, 290, 320, 260, { label: 'persist()', ly: 310 }), 1)
+    + stages([none, [fly(sqlCard(540, 250, 'INSERT pedido', P.purple), 1, -300, 0), 1], ['', 2]])
+    + stages([none, [T(540, 380, 'sin SQL todavía', { size: 20, c: P.muted, italic: true, w: 700 }), 0], ['', 2]])
+    + F(arrow(170, 340, 320, 360, { label: 'commit()', ly: 400, c: P.green }) + fly(sqlCard(1030, 160, 'UPDATE producto', P.blue) + sqlCard(1030, 100, 'INSERT pedido', P.purple), 2, -490, 90)
+      + arrow(760, 250, 950, 290, { c: P.green, wd: 6, label: 'flush', k: -20 }), 2)
+    + F(R(330, 462, 880, 60, tint.yellow, { r: 18 }) + T(770, 500, 'Por eso un CHECK (stock >= 0) violado aparece en commit(), no en setStock()', { size: 21, c: P.ink, w: 800 }), 3)
+  , { kicker: 'El flush' }),
+
+  // 14 — iceberg: Hibernate arriba, JDBC abajo
+  vis('Por debajo es JDBC',
+    R(0, 190, 1216, 335, '#cfd3f7', { r: 24 }) + R(0, 190, 1216, 6, '#ffffff', { r: 0, op: .8 })
+    + `<path d="M330,192 L430,120 L520,140 L620,40 L720,110 L810,85 L900,192 Z" fill="#fff" stroke="${P.blue}" stroke-width="4" stroke-linejoin="round"/>`
+    + `<path d="M620,40 L660,192 H560 Z M810,85 L840,192 H780 Z" fill="${P.blue}" opacity=".12"/>`
+    + `<path d="M130,196 H1090 L1010,370 L830,505 L410,512 L210,390 Z" fill="#eef0ff" stroke="${P.blue}" stroke-width="3" stroke-linejoin="round" opacity=".9"/>`
+    + T(615, 172, 'HIBERNATE', { size: 22, c: P.blue, w: 900, ls: 4 }) + T(620, 490, 'JDBC', { size: 22, c: P.navy, w: 900, ls: 4 })
+    + [['openSession()', 'getConnection()'], ['beginTransaction()', 'setAutoCommit(false)'], ['tx.commit()', 'con.commit()'], ['session.close()', 'con.close()']]
+      .map(([h, j], k) => {
+        const x = 160 + k * 300;
+        return F(chip(x, 100, h, P.blue, { size: 17, w: 230 }) + `<path d="M${x},122 V308" stroke="${P.navy}" stroke-width="3" stroke-dasharray="6 6"/>` + chip(x, 330, j, P.navy, { size: 17, w: 250 }), k, 'pop');
+      }).join('')
+    + F(T(620, 410, 'Los dos DAO reciben la misma conexión: si cada uno pide la suya, son dos transacciones.', { size: 20, c: P.navy, w: 800 }), 4)
+  , { kicker: 'Lo que se ve y lo que hay debajo' }),
+
+  // 15 — capas
+  vis('¿Quién abre la transacción?',
+    slab(250, 60, 620, 80, P.gray1, 'Interfaz / controlador')
+    + F(slab(250, 210, 620, 100, P.blue, 'Servicio: vender()', 'abre · confirma o revierte · cierra'), 0, 'pop')
+    + F(slab(250, 390, 290, 90, P.purple, 'ProductoDao') + slab(580, 390, 290, 90, P.purple, 'PedidoDao'), 1, 'pop')
+    + F(flag(940, 250, P.green, 1.2) + T(990, 250, 'conoce el', { a: 'start', size: 20, c: P.okDark, w: 800 }) + T(990, 276, 'caso de uso', { a: 'start', size: 20, c: P.okDark, w: 800 }), 2)
+    + F(cross(940, 435, 1.1) + T(980, 430, 'reciben la Session;', { a: 'start', size: 20, c: P.errDark, w: 800 }) + T(980, 456, 'no hacen commit', { a: 'start', size: 20, c: P.errDark, w: 800 }), 3)
+    + F(T(110, 280, 'una venta', { size: 22, w: 800 }) + T(110, 310, '=', { size: 22, w: 800 }) + T(110, 340, 'una transacción', { size: 22, w: 800 }), 4)
+  , { kicker: 'Capas' }),
+
+  // 16
+  statement('@Transactional no es magia:<br>es el mismo try/catch, <em>escrito una vez</em>.', P.purple),
+
+  // 17 — enTransaccion
+  two('El try/catch/finally, escrito una vez', codeSteps(`
+public <T> T enTransaccion(Function<Session, T> trabajo) {
+    Session session = sessionFactory.openSession();
+    Transaction tx = null;
+    try {
+        tx = session.beginTransaction();
+        T resultado = trabajo.apply(session);
+        tx.commit();
+        return resultado;
+    } catch (RuntimeException e) {
+        if (tx != null && tx.isActive()) tx.rollback();
+        throw e;
+    } finally {
+        session.close();
+    }
+}`, '1|2-5|6|7-8|9-11|12-14'), notes([
+    ['El trabajo', 'Recibe <b>qué hacer</b> con la sesión como una lambda.'],
+    ['Lo de siempre', 'Abrir la sesión e iniciar la transacción.'],
+    ['Tu lógica', 'Aquí corre la lógica de negocio, con la sesión ya abierta.'],
+    ['Éxito', 'Confirmar y devolver el resultado.'],
+    ['Falla', 'Revertir y relanzar.'],
+    ['Y el servicio queda así', '<code>return tx.enTransaccion(session -&gt; { … });</code><br>Solo la lógica de la venta.'],
+  ])),
+
+  // 18 — el proxy como anillo
+  vis('Un proxy envuelve tu método',
+    Ci(640, 250, 230, tint.blue, { stroke: P.blue, sw: 5 }) + T(640, 62, 'PROXY', { size: 20, c: P.blue, w: 900, ls: 4 })
+    + Ci(640, 250, 115, P.purple) + T(640, 240, 'vender()', { size: 26, c: '#fff', w: 900 }) + T(640, 270, 'tu código', { size: 17, c: '#fff', w: 600 })
+    + person(110, 250, P.ink, 1.3) + T(110, 340, 'quien llama', { size: 18 })
+    + F(arrow(170, 230, 520, 230, { wd: 6 }), 0)
+    + F(chip(470, 175, 'beginTransaction()', P.blue, { size: 16, w: 200 }), 1, 'pop')
+    + F(arrow(760, 270, 1100, 270, { wd: 6, c: P.green }) + check(1130, 270, 1.2), 2)
+    + F(chip(830, 325, 'commit() o rollback()', P.green, { size: 16, w: 220 }), 2, 'pop')
+    + F(arrow(600, 315, 690, 315, { k: -70, c: P.orange, wd: 4 }) + T(640, 400, 'this.otroMetodo()', { size: 18, c: P.errDark, w: 800 })
+      + T(640, 425, 'no cruza el anillo: no abre otra transacción', { size: 16, c: P.errDark, w: 700 }), 3)
+  , { kicker: 'Así funciona @Transactional' }),
+
+  // 19 — encuentra el problema (1)
+  two('Encuentra el problema', `<pre><code class="language-java" data-trim>try {
+    tx = session.beginTransaction();
+    inscripcionDao.ocuparCupo(session, cursoId);
+    inscripcionDao.matricular(session, estudianteId, cursoId);
+    tx.commit();
+} catch (Exception e) {
+    System.out.println("Error: " + e.getMessage());
+}</code></pre><div class="ask">Si falla matricular(), ¿qué cree quien llamó?</div>`,
+    tiles([['Sin rollback ni relanzar', 'La excepción se traga: quien llamó cree que la inscripción se hizo.', P.orange],
+      ['Sin finally', 'La sesión nunca se cierra: la conexión no vuelve al pool.', P.orange],
+      ['Corrección', '<code>rollback()</code> en el catch, <code>throw e</code> y <code>close()</code> en el finally.', P.green]], 1)),
+
+  // 20 — encuentra el problema (2)
+  two('Encuentra el problema', `<pre><code class="language-java" data-trim>tx = session.beginTransaction();
+Pedido pedido = pedidoDao.guardar(session,
+        new Pedido(id, cantidad));
+correo.enviarConfirmacion(pedido);
+productoDao.descontarStock(session, id, cantidad);
+tx.commit();</code></pre><div class="ask">Si el commit falla por falta de stock, ¿qué recibió el cliente?</div>`,
+    scene(fly(envelope(400, 90, P.purple, 2), 0, -300, 120) + F(T(400, 175, 'el correo ya salió', { size: 22, c: P.purple, w: 800 }), 0)
+      + F(db(150, 280, P.navy, 1.2) + cross(200, 240, 1.2) + T(150, 395, 'ROLLBACK:', { size: 20, c: P.errDark, w: 800 }) + T(150, 420, 'el pedido no existe', { size: 20, c: P.errDark, w: 800 }), 1)
+      + F(R(20, 440, 480, 60, P.green, { r: 16 }) + T(260, 479, 'Lo externo va después del commit', { size: 21, c: '#fff', w: 800 }), 2), 510, 520)),
+
+  // 21 — para llevar
+  vis('Para llevar', tiles([
+    ['Una operación, una transacción', 'Abierta en el servicio, que conoce el caso de uso.', P.blue],
+    ['Los DAO no confirman', 'Reciben la <code>Session</code>; no hacen commit ni rollback.', P.purple],
+    ['catch y finally', '<code>rollback</code> y relanzar; <code>close</code> siempre.', P.green],
+    ['El flush manda', 'Los errores de la base llegan en <code>commit()</code>.', P.orange],
+    ['Lo externo, después', 'Correos, pagos y archivos: tras el commit.', P.blue],
+  ], 3), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

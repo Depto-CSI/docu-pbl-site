@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 468" width="100%" role="img" aria-labelledby="j4-ttl j4-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="j4-ttl">Recorrer el ResultSet</title>
+  <desc id="j4-dsc">A la izquierda, el cursor: antes de la primera fila, luego tres llamadas a next() que devuelven true y una última que devuelve false. En el centro, las tres tarjetas activas. A la derecha, el objeto Card que se crea con cada fila. Abajo, el ciclo while (rs.next()).</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; }
+      .card{stroke-width:1.5;} .cont{fill:none;stroke:var(--line);stroke-width:1.25;stroke-dasharray:6 5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{font-size:14px;font-weight:600;}
+      .nb{fill:var(--ink-2);font-size:11.5px;}
+      .lbl{fill:var(--ink-3);font-size:11px;font-weight:500;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .chip{fill:#FFFFFF;font-size:11px;font-weight:700;}
+      .foot{fill:var(--ink-3);font-size:11px;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .link{fill:none;stroke-width:1.75;}
+      .dash{stroke-dasharray:6 5;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .f-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .f-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .f-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .f-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .f-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .f-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .f-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);}
+      .title{font-size:25px;} .sub{font-size:15.5px;} .h{font-size:13px;} .nt{font-size:17px;} .nb{font-size:15px;} .lbl{font-size:13px;} .foot{font-size:14px;} .big{font-size:19px;font-weight:700;} .url{font-size:40px;font-weight:700;}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker>
+    <marker id="tri-indigo" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--indigo-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker>
+    <marker id="tri-teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--teal-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker>
+    <marker id="tri-amber" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--amber-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker>
+    <marker id="tri-rose" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--rose-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker>
+    <marker id="tri-violet" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--violet-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker>
+    <marker id="tri-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--green-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <marker id="tri-slate" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--slate-t)" stroke-width="1.5"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="1000" height="468" rx="16" style="fill:var(--bg)"/>
+  <text class="title" x="32" y="52">Recorrer el ResultSet</text>
+  <text class="sub" x="32" y="80">Empieza antes de la primera fila. Cada next() avanza una; sin más filas, devuelve false.</text>
+  <text class="h t-indigo" x="32" y="122">EL CURSOR</text>
+  <text class="h t-teal" x="300" y="122">TARJETAS ACTIVAS</text>
+  <rect class="card n-slate" x="300" y="136" width="54" height="38" rx="12"/>
+  <text class="h ink3 mono" x="327.0" y="161" text-anchor="middle">id</text>
+  <rect class="card n-slate" x="360" y="136" width="98" height="38" rx="12"/>
+  <text class="h ink3 mono" x="409.0" y="161" text-anchor="middle">number</text>
+  <rect class="card n-slate" x="464" y="136" width="98" height="38" rx="12"/>
+  <text class="h ink3 mono" x="513.0" y="161" text-anchor="middle">balance</text>
+  <rect class="card n-teal" x="300" y="184" width="54" height="38" rx="12"/>
+  <text class="nt ink mono" x="327.0" y="209" text-anchor="middle">1</text>
+  <rect class="card n-teal" x="360" y="184" width="98" height="38" rx="12"/>
+  <text class="nt ink mono" x="409.0" y="209" text-anchor="middle">1001</text>
+  <rect class="card n-teal" x="464" y="184" width="98" height="38" rx="12"/>
+  <text class="nt ink mono" x="513.0" y="209" text-anchor="middle">5000</text>
+  <rect class="card n-teal" x="300" y="232" width="54" height="38" rx="12"/>
+  <text class="nt ink mono" x="327.0" y="257" text-anchor="middle">2</text>
+  <rect class="card n-teal" x="360" y="232" width="98" height="38" rx="12"/>
+  <text class="nt ink mono" x="409.0" y="257" text-anchor="middle">2002</text>
+  <rect class="card n-teal" x="464" y="232" width="98" height="38" rx="12"/>
+  <text class="nt ink mono" x="513.0" y="257" text-anchor="middle">2000</text>
+  <rect class="card n-teal" x="300" y="280" width="54" height="38" rx="12"/>
+  <text class="nt ink mono" x="327.0" y="305" text-anchor="middle">3</text>
+  <rect class="card n-teal" x="360" y="280" width="98" height="38" rx="12"/>
+  <text class="nt ink mono" x="409.0" y="305" text-anchor="middle">3003</text>
+  <rect class="card n-teal" x="464" y="280" width="98" height="38" rx="12"/>
+  <text class="nt ink mono" x="513.0" y="305" text-anchor="middle">12000</text>
+  <rect class="card n-slate" x="32" y="139" width="196" height="32" rx="12"/>
+  <text class="nb t-slate mono" x="130" y="160" text-anchor="middle">antes de la 1.ª</text>
+  <path class="link s-slate" d="M232,155 H292" style="marker-end:url(#ar-slate)"/>
+  <rect class="card n-green" x="32" y="187" width="196" height="32" rx="12"/>
+  <text class="nb t-green mono" x="130" y="208" text-anchor="middle">next() → true</text>
+  <path class="link s-green" d="M232,203 H292" style="marker-end:url(#ar-green)"/>
+  <rect class="card n-green" x="32" y="235" width="196" height="32" rx="12"/>
+  <text class="nb t-green mono" x="130" y="256" text-anchor="middle">next() → true</text>
+  <path class="link s-green" d="M232,251 H292" style="marker-end:url(#ar-green)"/>
+  <rect class="card n-green" x="32" y="283" width="196" height="32" rx="12"/>
+  <text class="nb t-green mono" x="130" y="304" text-anchor="middle">next() → true</text>
+  <path class="link s-green" d="M232,299 H292" style="marker-end:url(#ar-green)"/>
+  <rect class="card n-rose" x="32" y="331" width="196" height="32" rx="12"/>
+  <text class="nb t-rose mono" x="130" y="352" text-anchor="middle">next() → false</text>
+  <path class="link s-rose" d="M232,347 H292" style="marker-end:url(#ar-rose)"/>
+  <text class="nb ink3" x="304" y="352">no quedan filas</text>
+  <text class="h t-violet" x="622" y="122">EN JAVA</text>
+  <path class="link s-violet" d="M572,203 H614" style="marker-end:url(#ar-violet)"/>
+  <text class="lbl mono t-violet" x="622" y="208">new Card(1, &quot;1001&quot;, 5000, &quot;ACTIVE&quot;)</text>
+  <path class="link s-violet" d="M572,251 H614" style="marker-end:url(#ar-violet)"/>
+  <text class="lbl mono t-violet" x="622" y="256">new Card(2, &quot;2002&quot;, 2000, &quot;ACTIVE&quot;)</text>
+  <path class="link s-violet" d="M572,299 H614" style="marker-end:url(#ar-violet)"/>
+  <text class="lbl mono t-violet" x="622" y="304">new Card(3, &quot;3003&quot;, 12000, &quot;ACTIVE&quot;)</text>
+  <text class="nt t-rose" x="622" y="352">termina el while</text>
+  <rect class="card n-slate" x="32" y="400" width="936" height="44" rx="12"/>
+  <text class="nt ink mono" x="500" y="428" text-anchor="middle">while (rs.next()) { cards.add(toCard(rs)); }</text>
+</svg>

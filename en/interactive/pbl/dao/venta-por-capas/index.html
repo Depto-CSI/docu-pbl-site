@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una venta por capas</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-layers.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* La venta del producto 7 recorre Main, VentaService, los DAO y los datos. Dos selectores: la implementación de los DAO (JDBC o en
+   memoria: las líneas de VentaService que se iluminan son las mismas) y el escenario (válida, sin stock, límite por cliente y un
+   cliente que no existe, que deja el stock descontado sin pedido: el puente a la S6.3). El código es el de la lección. Solo DATOS. */
+(function () {
+  var PH = ['Pedir', 'Leer', 'Escribir'];
+
+  // ---- código (copiado del proyecto de la lección, sin package ni imports)
+  var MAIN = function (mem) { return [
+    mem ? 'ProductoDao productos = new ProductoDaoMemoria();' : 'ProductoDao productos = new ProductoDaoJdbc(dataSource);',
+    mem ? 'PedidoDao pedidos = new PedidoDaoMemoria();' : 'PedidoDao pedidos = new PedidoDaoJdbc(dataSource);',
+    'VentaService ventas = new VentaService(productos, pedidos);',
+    '',
+    'try {',
+    '    Pedido pedido = ventas.vender(productoId, cliente, cantidad);',
+    '    System.out.println("Venta aprobada: pedido #" + pedido.id());',
+    '} catch (VentaRechazadaException e) {',
+    '    System.out.println("Rechazada: " + e.getMessage());',
+    '} catch (DataAccessException e) {',
+    '    System.out.println("Error de datos: " + e.getCause().getMessage());',
+    '}']; };
+  var SERVICIO = [
+    'public Pedido vender(long productoId, String cliente, int cantidad) {',
+    '    if (cantidad < 1) {',
+    '        throw new VentaRechazadaException("la cantidad debe ser al menos 1");',
+    '    }',
+    '    Producto producto = productos.buscar(productoId)',
+    '            .orElseThrow(() -> new VentaRechazadaException("no existe el producto " + productoId));',
+    '    if (producto.stock() < cantidad) {',
+    '        throw new VentaRechazadaException("solo quedan " + producto.stock());',
+    '    }',
+    '    int yaCompradas = pedidos.unidadesCompradas(cliente, productoId);',
+    '    if (yaCompradas + cantidad > LIMITE_POR_CLIENTE) {',
+    '        throw new VentaRechazadaException("máximo " + LIMITE_POR_CLIENTE',
+    '                + " por cliente y ya tiene " + yaCompradas);',
+    '    }',
+    '    productos.actualizar(producto.conStock(producto.stock() - cantidad));',
+    '    return pedidos.guardar(new Pedido(productoId, cliente, cantidad));',
+    '}'];
+  var PRODUCTO_JDBC = [
+    '@Override',
+    'public Optional<Producto> buscar(long id) {',
+    '    String sql = "SELECT id, nombre, precio, stock FROM producto WHERE id = ?";',
+    '    try (Connection con = dataSource.getConnection();',
+    '         PreparedStatement ps = con.prepareStatement(sql)) {',
+    '        ps.setLong(1, id);',
+    '        try (ResultSet rs = ps.executeQuery()) {',
+    '            return rs.next() ? Optional.of(mapear(rs)) : Optional.empty();',
+    '        }',
+    '    } catch (SQLException e) {',
+    '        throw new DataAccessException("No se pudo buscar el producto " + id, e);',
+    '    }',
+    '}',
+    '',
+    '@Override',
+    'public void actualizar(Producto p) {',
+    '    String sql = "UPDATE producto SET nombre = ?, precio = ?, stock = ? WHERE id = ?";',
+    '    try (Connection con = dataSource.getConnection();',
+    '         PreparedStatement ps = con.prepareStatement(sql)) {',
+    '        ps.setString(1, p.nombre());',
+    '        ps.setBigDecimal(2, p.precio());',
+    '        ps.setInt(3, p.stock());',
+    '        ps.setLong(4, p.id());',
+    '        ps.executeUpdate();',
+    '    } catch (SQLException e) {',
+    '        throw new DataAccessException("No se pudo actualizar el producto " + p.id(), e);',
+    '    }',
+    '}'];
+  var PRODUCTO_MEM = [
+    'private final Map<Long, Producto> productos = new HashMap<>();',
+    '',
+    '@Override',
+    'public Optional<Producto> buscar(long id) {',
+    '    return Optional.ofNullable(productos.get(id));',
+    '}',
+    '',
+    '@Override',
+    'public void actualizar(Producto producto) {',
+    '    productos.put(producto.id(), producto);',
+    '}'];
+  var PEDIDO_JDBC = [
+    '@Override',
+    'public Pedido guardar(Pedido pedido) {',
+    '    String sql = "INSERT INTO pedido (producto_id, cliente_documento, cantidad) "',
+    '               + "VALUES (?, ?, ?) RETURNING id";',
+    '    try (Connection con = dataSource.getConnection();',
+    '         PreparedStatement ps = con.prepareStatement(sql)) {',
+    '        ps.setLong(1, pedido.productoId());',
+    '        ps.setString(2, pedido.cliente());',
+    '        ps.setInt(3, pedido.cantidad());',
+    '        try (ResultSet rs = ps.executeQuery()) {',
+    '            rs.next();',
+    '            return pedido.conId(rs.getLong("id"));',
+    '        }',
+    '    } catch (SQLException e) {',
+    '        throw new DataAccessException("No se pudo guardar el pedido", e);',
+    '    }',
+    '}',
+    '',
+    '@Override',
+    'public int unidadesCompradas(String cliente, long productoId) {',
+    '    String sql = "SELECT COALESCE(SUM(cantidad), 0) AS unidades FROM pedido "',
+    '               + "WHERE cliente_documento = ? AND producto_id = ?";',
+    '    try (Connection con = dataSource.getConnection();',
+    '         PreparedStatement ps = con.prepareStatement(sql)) {',
+    '        ps.setString(1, cliente);',
+    '        ps.setLong(2, productoId);',
+    '        try (ResultSet rs = ps.executeQuery()) {',
+    '            rs.next();',
+    '            return rs.getInt("unidades");',
+    '        }',
+    '    } catch (SQLException e) {',
+    '        throw new DataAccessException("No se pudo contar las compras de " + cliente, e);',
+    '    }',
+    '}'];
+  var PEDIDO_MEM = [
+    'private final List<Pedido> pedidos = new ArrayList<>();',
+    'private long siguienteId = 1;',
+    '',
+    '@Override',
+    'public Pedido guardar(Pedido pedido) {',
+    '    Pedido guardado = pedido.conId(siguienteId++);',
+    '    pedidos.add(guardado);',
+    '    return guardado;',
+    '}',
+    '',
+    '@Override',
+    'public int unidadesCompradas(String cliente, long productoId) {',
+    '    return pedidos.stream()',
+    '            .filter(p -> p.cliente().equals(cliente) && p.productoId() == productoId)',
+    '            .mapToInt(Pedido::cantidad)',
+    '            .sum();',
+    '}'];
+
+  function files(o) {
+    var mem = o.impl === 1;
+    return [
+      { name: 'Main.java', text: MAIN(mem).join('\n') },
+      { name: 'VentaService.java', text: SERVICIO.join('\n') },
+      { name: mem ? 'ProductoDaoMemoria.java' : 'ProductoDaoJdbc.java', text: (mem ? PRODUCTO_MEM : PRODUCTO_JDBC).join('\n') },
+      { name: mem ? 'PedidoDaoMemoria.java' : 'PedidoDaoJdbc.java', text: (mem ? PEDIDO_MEM : PEDIDO_JDBC).join('\n') },
+    ];
+  }
+  // número de línea (desde 1) de la n-ésima línea que contiene el texto; falla si no existe, para no desfasar el resaltado
+  function finder(lines) {
+    return function (t, n) {
+      var c = 0;
+      for (var i = 0; i < lines.length; i++) if (lines[i].indexOf(t) >= 0 && ++c === (n || 1)) return i + 1;
+      throw new Error('línea no encontrada: ' + t);
+    };
+  }
+
+  var ESC = [
+    { nombre: 'Ana compra 2', cliente: '1001', quien: 'Ana', cant: 2, ya: 0 },
+    { nombre: 'Ana pide 6 (sin stock)', cliente: '1001', quien: 'Ana', cant: 6, ya: 0 },
+    { nombre: 'Luis pide 2 (ya tiene 2)', cliente: '2002', quien: 'Luis', cant: 2, ya: 2 },
+    { nombre: 'Cliente 9999 (no existe)', cliente: '9999', quien: 'El cliente 9999', cant: 1, ya: 0 },
+  ];
+
+  // ---- flechas verticales: la ida y la vuelta van por líneas paralelas; los rótulos se reparten a izquierda y derecha y a dos
+  //      alturas para no pisarse (labelSide, labelAt)
+  var P = {
+    mainSvc: [[236, 70, 236, 130], 'left', 0.5], svcMain: [[264, 130, 264, 70], 'right', 0.5],
+    svcProd: [[150, 210, 150, 354], 'left', 0.35], prodSvc: [[190, 354, 190, 210], 'right', 0.65],
+    svcPed: [[340, 210, 340, 354], 'right', 0.5], pedSvc: [[300, 354, 300, 210], 'left', 0.3],
+    prodDb: [[160, 414, 160, 490], 'left', 0.5], dbProd: [[200, 490, 200, 414], 'right', 0.5],
+    pedDb: [[340, 414, 340, 490], 'right', 0.5], dbPed: [[300, 490, 300, 414], 'left', 0.5],
+  };
+  var m = function (k, label, kind) { return { path: P[k][0], labelSide: P[k][1], labelAt: P[k][2], label: label, kind: kind || 'data' }; };
+
+  function build(o) {
+    var mem = o.impl === 1, e = ESC[o.esc || 0], s = [];
+    var MAINL = finder(MAIN(mem)), SVC = finder(SERVICIO), PROD = finder(mem ? PRODUCTO_MEM : PRODUCTO_JDBC), PED = finder(mem ? PEDIDO_MEM : PEDIDO_JDBC);
+    var fProd = mem ? 'ProductoDaoMemoria.java' : 'ProductoDaoJdbc.java', fPed = mem ? 'PedidoDaoMemoria.java' : 'PedidoDaoJdbc.java';
+    var llamada = 'vender(7, "' + e.cliente + '", ' + e.cant + ')';
+    var st = function (x) { if (!x.msgs) x.msgs = []; s.push(x); return x; };
+
+    st({ phase: 0, title: 'Main llama al servicio', focus: ['main', 'svc'], file: 'Main.java', code: [MAINL('ventas.vender')],
+      sub: { svc: llamada, prod: mem ? 'ProductoDaoMemoria' : 'ProductoDaoJdbc', ped: mem ? 'PedidoDaoMemoria' : 'PedidoDaoJdbc', db: mem ? 'mapas en memoria' : 'PostgreSQL', main: 'consola' },
+      msgs: [m('mainSvc', 'vender()', 'ctl')],
+      caption: e.quien + ' pide ' + e.cant + (e.cant === 1 ? ' unidad' : ' unidades') + ' del producto 7. Main lee la consola y llama al servicio: no sabe de SQL ni de reglas.' });
+    st({ phase: 0, title: 'Primera regla: la cantidad', focus: ['svc'], file: 'VentaService.java', code: [SVC('if (cantidad < 1)')],
+      caption: 'Una regla que no necesita datos: la cantidad es al menos 1. ' + e.cant + ' cumple.' });
+
+    st({ phase: 1, title: 'Buscar el producto', focus: ['svc', 'prod'], file: 'VentaService.java', code: [SVC('productos.buscar'), SVC('.orElseThrow')],
+      msgs: [m('svcProd', 'buscar(7)', 'ctl')],
+      caption: 'El servicio le pide el producto al contrato ProductoDao. No sabe qué implementación hay detrás.' });
+    st({ phase: 1, title: mem ? 'Buscar en el mapa' : 'SELECT y mapear la fila', focus: ['prod', 'db'], file: fProd,
+      code: mem ? [PROD('productos.get')] : [PROD('String sql = "SELECT'), PROD('ps.setLong'), PROD('executeQuery'), PROD('rs.next()')],
+      msgs: mem ? [m('prodDb', 'get(7)'), m('dbProd', 'Producto', 'ack')] : [m('prodDb', 'SELECT'), m('dbProd', 'fila 7', 'ack')],
+      caption: mem ? 'ProductoDaoMemoria busca en un mapa: sin conexión y sin SQL. Devuelve el mismo Optional<Producto>.'
+        : 'ProductoDaoJdbc pide una conexión, ejecuta el SELECT con el id como parámetro y convierte la fila en un Producto con mapear(rs).' });
+    st({ phase: 1, title: 'Segunda regla: el stock', focus: ['svc'], file: 'VentaService.java', code: [SVC('if (producto.stock() < cantidad)')],
+      msgs: [m('prodSvc', 'stock 5', 'ack')],
+      caption: e.cant > 5 ? 'El producto tiene stock 5 y se piden 6: la regla falla.' : 'El producto tiene stock 5 y se piden ' + e.cant + ': hay suficiente.' });
+
+    if (e.cant > 5) {
+      st({ phase: 2, title: 'Rechazada: no hay stock', focus: ['svc', 'main'], file: 'Main.java', code: [MAINL('catch (VentaRechazadaException'), MAINL('"Rechazada: "')],
+        msgs: [m('svcMain', 'Rechazada', 'err')],
+        caption: 'VentaRechazadaException("solo quedan 5"). Main imprime "Rechazada: solo quedan 5". No se escribió nada en los datos.' });
+      return s;
+    }
+
+    st({ phase: 1, title: 'Cuántas lleva el cliente', focus: ['svc', 'ped', 'db'], file: fPed,
+      code: mem ? [PED('pedidos.stream'), PED('.filter'), PED('.sum')] : [PED('String sql = "SELECT COALESCE'), PED('ps.setString(1, cliente)'), PED('return rs.getInt')],
+      msgs: [m('svcPed', 'unidadesCompradas', 'ctl'), m('pedDb', mem ? 'stream' : 'SUM()'), m('dbPed', String(e.ya), 'ack')],
+      caption: e.quien + (e.ya ? ' ya compró ' + e.ya + ' unidades' : ' todavía no tiene compras') + ' del producto 7. ' + (mem ? 'En memoria se suman con un stream.' : 'En la base se suman con SUM(cantidad).') });
+    st({ phase: 1, title: 'Tercera regla: máximo 3 por cliente', focus: ['svc'], file: 'VentaService.java', code: [SVC('if (yaCompradas + cantidad')],
+      msgs: [m('pedSvc', String(e.ya), 'ack')],
+      caption: e.ya + ' + ' + e.cant + (e.ya + e.cant > 3 ? ' = 4 supera el máximo de 3: la regla falla.' : ' no supera el máximo de 3.') });
+
+    if (e.ya + e.cant > 3) {
+      st({ phase: 2, title: 'Rechazada: supera el límite', focus: ['svc', 'main'], file: 'Main.java', code: [MAINL('catch (VentaRechazadaException'), MAINL('"Rechazada: "')],
+        msgs: [m('svcMain', 'Rechazada', 'err')],
+        caption: 'Main imprime "Rechazada: máximo 3 por cliente y ya tiene 2". Esta regla es la que se puede probar sin base de datos con los DAO en memoria.' });
+      return s;
+    }
+
+    var nuevo = 5 - e.cant;
+    st({ phase: 2, title: 'Descontar el stock', focus: ['svc', 'prod', 'db'], file: fProd,
+      code: mem ? [PROD('productos.put')] : [PROD('String sql = "UPDATE'), PROD('ps.setInt(3'), PROD('executeUpdate')],
+      msgs: [m('svcProd', 'actualizar()', 'ctl'), m('prodDb', mem ? 'put(7)' : 'UPDATE')],
+      caption: 'stock 5 − ' + e.cant + ' = ' + nuevo + '. ' + (mem ? 'ProductoDaoMemoria reemplaza el producto en el mapa.'
+        : 'ProductoDaoJdbc abre su propia conexión y ejecuta el UPDATE. Con autocommit queda confirmado apenas termina.') });
+
+    var falla = e.cliente === '9999' && !mem;
+    st({ phase: 2, title: 'Registrar el pedido', focus: ['svc', 'ped', 'db'], file: fPed,
+      code: mem ? [PED('pedido.conId'), PED('pedidos.add')] : [PED('String sql = "INSERT'), PED('VALUES (?, ?, ?) RETURNING'), PED('executeQuery'), PED('rs.getLong("id")')],
+      msgs: falla ? [m('svcPed', 'guardar()', 'ctl'), m('pedDb', 'INSERT'), m('dbPed', '23503', 'err')]
+        : [m('svcPed', 'guardar()', 'ctl'), m('pedDb', mem ? 'add' : 'INSERT'), m('dbPed', 'id 2', 'ack')],
+      caption: falla ? 'El INSERT falla: la llave foránea no encuentra al cliente 9999 (SQLState 23503). El DAO envuelve la SQLException en una DataAccessException.'
+        : mem ? 'PedidoDaoMemoria le pone el id siguiente y lo agrega a la lista.' + (e.cliente === '9999' ? ' En memoria no hay llave foránea: un cliente que no existe pasa sin error.' : '')
+        : 'INSERT … RETURNING id: la base le asigna el id al pedido y el DAO lo devuelve con ese id.' });
+
+    if (falla) {
+      st({ phase: 2, title: 'Error de datos en la consola', focus: ['svc', 'main'], file: 'Main.java', code: [MAINL('catch (DataAccessException'), MAINL('"Error de datos: "')],
+        msgs: [m('pedSvc', 'excepción', 'err'), m('svcMain', 'DataAccessException', 'err')],
+        caption: 'La excepción sube por el servicio hasta Main, que imprime "Error de datos:" y el mensaje de PostgreSQL.' });
+      st({ phase: 2, title: 'El stock quedó descontado sin pedido', focus: ['db'], file: fProd, code: [PROD('executeUpdate')], sub: { db: 'stock 4 sin pedido' },
+        caption: 'El UPDATE ya se confirmó en su conexión y el INSERT falló en otra: falta una unidad que nadie compró. Es el problema que resuelve la S6.3.' });
+      return s;
+    }
+
+    st({ phase: 2, title: 'Venta aprobada', focus: ['svc', 'main'], file: 'Main.java', code: [MAINL('ventas.vender'), MAINL('"Venta aprobada')],
+      msgs: [m('pedSvc', 'Pedido', 'ack'), m('svcMain', 'Pedido #2', 'ack')],
+      caption: 'Main imprime "Venta aprobada: pedido #2". Cambia la implementación del selector: las líneas de VentaService que se iluminan son las mismas.' });
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Una venta del producto 7 que recorre Main, VentaService, ProductoDao y PedidoDao hasta los datos, con implementación JDBC o en memoria y cuatro escenarios',
+    phases: PH,
+    scene: function (svg) {
+      return DK.layers({ svg: svg, width: 500, height: 568, labels: 'smart', trail: 'phase', nodes: [
+        { id: 'dao', kind: 'outer', label: 'DAO', x: 6, y: 310, w: 488, h: 114 },
+        { id: 'main', kind: 'actor', icon: 'terminal', label: 'Main', sub: 'consola', x: 180, y: 0, w: 140, h: 70 },
+        { id: 'svc', kind: 'box', icon: 'gear', label: 'VentaService', sub: 'vender(7, "1001", 2)', x: 130, y: 130, w: 240, h: 80 },
+        { id: 'prod', kind: 'box', icon: 'classbox', iconPos: 'left', label: 'ProductoDao', sub: 'ProductoDaoJdbc', x: 20, y: 354, w: 220, h: 60 },
+        { id: 'ped', kind: 'box', icon: 'classbox', iconPos: 'left', label: 'PedidoDao', sub: 'PedidoDaoJdbc', x: 260, y: 354, w: 220, h: 60 },
+        { id: 'db', kind: 'box', icon: 'database', label: 'Datos', sub: 'PostgreSQL', x: 140, y: 490, w: 220, h: 76 },
+      ] });
+    },
+    build: build,
+    code: function (o) { return { files: files(o) }; },
+    toggles: [
+      { key: 'impl', type: 'select', label: 'DAO', options: ['JDBC', 'En memoria'], value: 0, affectsPhase: 1 },
+      { key: 'esc', type: 'select', label: 'Venta', options: ESC.map(function (x) { return x.nombre; }), value: 0, affectsPhase: 1 },
+    ],
+    intro: { kicker: 'PRODUCTO 7 · STOCK 5 · MÁXIMO 3 POR CLIENTE', title: 'Una venta por capas',
+      text: 'Sigue la venta de capa en capa y mira qué línea se ejecuta en cada archivo. Luego cambia la implementación de los DAO y el escenario.' },
+  });
+})();
+</script>
+</body>
+</html>

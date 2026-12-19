@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La ráfaga del validador: exactamente una vez</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* Caso MIO: el validador a bordo guarda las lecturas mientras no hay señal y las envía en ráfaga al
+   recuperarla. La confirmación se pierde, el bus reenvía y, sin una clave de idempotencia, el recaudo cuenta doble.
+   Con una clave única (bus, lectura), la base descarta las repetidas: al menos una vez + idempotencia = exactamente una vez.
+   Escena libre DK.canvas. Solo DATOS. */
+(function () {
+  var MODES = ['Sin clave de idempotencia', 'Con clave única (bus, lectura)'];
+  var items = [
+    { id: 'tun', type: 'zone', shape: 'round', x: 20, y: 40, w: 200, h: 220, rx: 18, label: 'Sin señal', sub: 'paso subterráneo', lx: 36, ly: 66, hidden: true },
+    { id: 'bus', type: 'node', icon: 'bus', x: 120, y: 140, size: 52, label: 'Bus T31', sub: 'validador a bordo' },
+    { id: 'mem', type: 'tag', x: 120, y: 232, w: 170, text: 'guardadas: 0' },
+    { id: 'srv', type: 'node', icon: 'server', x: 420, y: 140, size: 48, label: 'Recaudo', sub: 'servicio Java' },
+    { id: 'db', type: 'node', icon: 'database', x: 700, y: 64, size: 46, label: 'Base de datos' },
+    { id: 'vv', type: 'tag', x: 700, y: 140, w: 190, text: 'validaciones: 0' },
+    { id: 'liq', type: 'tag', x: 700, y: 196, w: 190, text: 'a liquidar: $0' },
+  ];
+
+  function build(o) {
+    var conClave = (o.modo || 0) === 1, s = [];
+    s.push({ phase: 0, title: 'Sin señal, el validador sigue cobrando', focus: ['bus', 'mem'], show: ['tun'], state: { bus: 'warn' },
+      text: { mem: 'guardadas: L1 L2 L3' },
+      caption: 'En el paso subterráneo no hay señal. Tres pasajeros validan y el bus guarda las lecturas L1, L2 y L3 en su memoria para no perderlas.' });
+    s.push({ phase: 1, title: 'Recupera la señal: ráfaga', focus: ['srv', 'vv', 'liq'], state: { vv: 'ok', liq: 'ok' },
+      text: { vv: 'validaciones: 3', liq: 'a liquidar: $10.500' },
+      links: [{ from: 'bus', to: 'srv', kind: 'data', label: 'L1 L2 L3', curve: -16 }, { from: 'srv', to: 'vv', kind: 'data', curve: -8 }],
+      caption: 'El servicio guarda las tres validaciones en una transacción y hace COMMIT. Hasta aquí, todo bien.' });
+    s.push({ phase: 1, title: 'La confirmación no llega', focus: ['bus'], state: { bus: 'warn' }, text: { vv: 'validaciones: 3', liq: 'a liquidar: $10.500' },
+      links: [{ from: 'srv', to: 'bus', kind: 'err', label: 'respuesta perdida', curve: -16 }],
+      caption: 'La señal vuelve a caer antes de que la respuesta llegue al bus. El bus no sabe si el recaudo guardó las lecturas.' });
+    s.push({ phase: 2, title: 'El bus reenvía', focus: ['bus', 'srv'], text: { vv: 'validaciones: 3', liq: 'a liquidar: $10.500' },
+      links: [{ from: 'bus', to: 'srv', kind: 'data', label: 'L1 L2 L3 otra vez', curve: -16 }],
+      caption: 'Lo seguro para el bus es reenviar: prefiere repetir a perder. Eso es entrega «al menos una vez».' });
+    s.push(conClave
+      ? { phase: 2, title: 'Exactamente una vez', focus: ['srv', 'vv', 'liq'], state: { vv: 'ok', liq: 'ok' },
+          text: { vv: 'validaciones: 3', liq: 'a liquidar: $10.500' }, badge: { srv: { text: '3 repetidas, ignoradas', tone: 'ok' } },
+          links: [{ from: 'srv', to: 'vv', kind: 'data', curve: -8 }],
+          caption: 'Cada lectura lleva su clave (bus, número de lectura) y la tabla tiene una restricción UNIQUE sobre ella. Las repetidas no entran: al menos una vez + idempotencia = exactamente una vez.' }
+      : { phase: 2, title: 'El recaudo cuenta doble', focus: ['vv', 'liq'], state: { vv: 'err', liq: 'err' },
+          text: { vv: 'validaciones: 6', liq: 'a liquidar: $21.000' },
+          links: [{ from: 'srv', to: 'vv', kind: 'data', curve: -8 }],
+          caption: 'Cada transacción fue atómica y durable, y aun así el resultado está mal: la misma lectura quedó dos veces y se liquida doble. ACID protege cada transacción, no la repetición del mensaje.' });
+    // show se acumula entre pasos y hide vale solo en su paso: el túnel se oculta en todos los pasos después del primero
+    s.slice(1).forEach(function (x) { x.hide = ['tun']; });
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'Un bus del MIO envía en ráfaga las validaciones guardadas sin señal; la confirmación se pierde y reenvía, con y sin clave de idempotencia',
+    phases: ['Sin señal', 'Ráfaga', 'Reintento'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 820, height: 290, trail: 'step', items: items }); },
+    toggles: [{ key: 'modo', type: 'select', label: 'Modo', options: MODES, value: 0, restart: 'first' }],
+    build: build,
+    intro: { kicker: 'CASO MIO · PASAJE 3.500 · CIFRAS SUPUESTAS', title: 'La ráfaga del validador',
+      text: 'Recorre la ráfaga sin clave de idempotencia y luego con ella. Fíjate en cuántas validaciones quedan en la base.' },
+  });
+})();
+</script>
+</body>
+</html>

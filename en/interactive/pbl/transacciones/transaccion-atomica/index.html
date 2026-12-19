@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transacción atómica: todo o nada</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-sequence.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+(function () {
+  var msg = function (from, to, label, kind, extra) { var m = { from: from, to: to, label: label, kind: kind }; for (var k in extra) m[k] = extra[k]; return m; };
+
+  var PH = ['Inicio', 'Operaciones', 'Cierre'];
+  function build(o) {
+    var s = [], tx = o.modo === 0;
+    var st = function (p, t, c, m, a, b) { s.push({ phase: p, title: t, caption: c, msgs: m, state: { app: a, bd: b } }); };
+    if (tx) st(0, 'Abrir la transacción', 'setAutoCommit(false): desde aquí nada se confirma hasta el commit.', [msg('app', 'bd', 'BEGIN', 'ctl')], 'Transacción abierta', 'A=500 · B=200');
+    else st(0, 'Autocommit activo', 'Cada sentencia se confirma sola en cuanto termina: no hay unidad de trabajo.', [], 'Sin transacción', 'A=500 · B=200');
+    st(1, 'Retirar 100 de A', tx ? 'El cambio existe solo dentro de la transacción.' : 'Con autocommit, este cambio ya es definitivo.', [msg('app', 'bd', 'UPDATE A −100', 'data')], tx ? 'Retiro hecho' : 'Retiro confirmado', tx ? 'A=400 (pendiente) · B=200' : 'A=400 · B=200');
+    if (!o.fallo) {
+      st(1, 'Depositar 100 en B', 'El segundo paso también funciona.', [msg('app', 'bd', 'UPDATE B +100', 'data')], 'Depósito hecho', tx ? 'A=400 · B=300 (pendiente)' : 'A=400 · B=300');
+      if (tx) st(2, 'Confirmar', 'COMMIT vuelve permanentes los dos cambios a la vez.', [msg('app', 'bd', 'COMMIT', 'ctl'), msg('bd', 'app', 'OK', 'ack')], 'Terminada', 'A=400 · B=300');
+      else st(2, 'Terminó bien… esta vez', 'Sin fallos, el resultado coincide. El problema aparece cuando algo falla a mitad de camino.', [], 'Terminada', 'A=400 · B=300');
+    } else {
+      st(1, 'Falla el depósito', 'La cuenta B no existe o se cae la conexión: el segundo UPDATE no llega.', [msg('app', 'bd', 'UPDATE B +100', 'data', { lost: true })], 'Excepción', tx ? 'A=400 (pendiente) · B=200' : 'A=400 · B=200');
+      if (tx) st(2, 'Deshacer todo', 'En el catch: ROLLBACK. El retiro de A se deshace y no se pierde dinero.', [msg('app', 'bd', 'ROLLBACK', 'ctl'), msg('bd', 'app', 'OK', 'ack')], 'Revertida', 'A=500 · B=200');
+      else st(2, 'Dinero perdido', 'No hay nada que deshacer: el retiro ya estaba confirmado. Desaparecieron 100.', [], 'Inconsistente', 'A=400 · B=200');
+    }
+    return s;
+  }
+  DK.player({ wide: true, mount: document.getElementById('app'), ariaLabel: 'Transferencia entre dos cuentas con y sin transacción, con y sin fallo', phases: PH,
+    scene: function (svg) { return DK.sequence({ svg: svg, trayCount: 0, idleState: 'Listo', phases: PH,
+      actors: [{ id: 'app', label: 'Servicio', icon: 'gear' }, { id: 'bd', label: 'Base de datos', icon: 'database' }] }); },
+    build: build,
+    toggles: [{ key: 'modo', type: 'select', label: 'Modo', options: ['Con transacción', 'Autocommit'], value: 0, restart: 'first' },
+              { key: 'fallo', label: 'Simular que falla el depósito', affectsPhase: 1 }],
+    intro: { kicker: 'TRANSFERENCIA DE 100 DE A A B', title: 'Todo o nada', text: 'Recorre la transferencia, luego activa el fallo y cambia a autocommit para ver la diferencia.' } });
+
+})();
+</script>
+</body>
+</html>

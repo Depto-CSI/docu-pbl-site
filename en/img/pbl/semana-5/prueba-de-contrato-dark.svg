@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="100%" role="img" aria-labelledby="f4-ttl f4-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="f4-ttl">Una prueba de contrato: las mismas 6 reglas para cada implementación</title>
+  <desc id="f4-dsc">A la izquierda, la clase abstracta ProductoDaoContratoTest con seis reglas numeradas y el método abstracto crearDaoVacio. En el centro, dos subclases: ProductoDaoMemoriaTest y ProductoDaoJdbcTest. A la derecha, una rejilla de seis filas por dos columnas de círculos vacíos que se llenan cuando cada regla pasa en cada implementación.</desc>
+  <defs>
+    <style>
+      svg { --bg:#12141C; --surface:#1B1E29; --ink:#EDEFF5; --ink-2:#B9BFD0; --ink-3:#868DA3; --line:#333849; --indigo-s:#1E2440; --indigo-b:#4E5A9E; --indigo-t:#A9B6FF; --teal-s:#12312F; --teal-b:#2F7A72; --teal-t:#6FD8CB; --amber-s:#332715; --amber-b:#8A6620; --amber-t:#F2C069; --rose-s:#361A21; --rose-b:#8E4657; --rose-t:#FF9DAF; --violet-s:#2A1D3C; --violet-b:#6B4C99; --violet-t:#CFA8F5; --green-s:#1B2E1A; --green-b:#487C43; --green-t:#98D98D; --slate-s:#232734; --slate-b:#464D5F; --slate-t:#AEB6C6; }
+      .card{stroke-width:1.5;} .cont{fill:none;stroke:var(--line);stroke-width:1.25;stroke-dasharray:6 5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{font-size:14px;font-weight:600;}
+      .nb{fill:var(--ink-2);font-size:11.5px;}
+      .lbl{fill:var(--ink-3);font-size:11px;font-weight:500;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .chip{fill:#12141C;font-size:11px;font-weight:700;}
+      .foot{fill:var(--ink-3);font-size:11px;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .link{fill:none;stroke-width:1.75;}
+      .dash{stroke-dasharray:6 5;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .f-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .f-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .f-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .f-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .f-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .f-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .f-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker>
+    <marker id="tri-indigo" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--indigo-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker>
+    <marker id="tri-teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--teal-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker>
+    <marker id="tri-amber" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--amber-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker>
+    <marker id="tri-rose" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--rose-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker>
+    <marker id="tri-violet" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--violet-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker>
+    <marker id="tri-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--green-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <marker id="tri-slate" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--slate-t)" stroke-width="1.5"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.5"/></filter>
+  </defs>
+  <rect width="1200" height="620" rx="16" style="fill:var(--bg)"/>
+  <text class="title" x="48" y="60" data-fit="1104">Una prueba de contrato: las mismas 6 reglas para cada implementación</text>
+  <text class="sub" x="48" y="86" data-fit="1104">La clase abstracta escribe las reglas una vez. Cada subclase solo dice cómo crear un DAO vacío.</text>
+  <rect class="card hero n-indigo" x="48" y="120" width="448" height="400" rx="12" />
+  <text class="h t-indigo" x="72" y="148" >CLASE ABSTRACTA</text>
+  <text class="nt t-indigo mono" x="72" y="174" data-fit="400" >ProductoDaoContratoTest</text>
+  <circle cx="84" cy="216" r="11" class="f-indigo"/>
+  <text class="chip" x="84" y="216" text-anchor="middle" dy="0.35em">1</text>
+  <text class="nb" x="106" y="220" data-fit="372" >guardar y buscar devuelve el mismo producto</text>
+  <circle cx="84" cy="256" r="11" class="f-indigo"/>
+  <text class="chip" x="84" y="256" text-anchor="middle" dy="0.35em">2</text>
+  <text class="nb" x="106" y="260" data-fit="372" >buscar un id que no existe devuelve vacío</text>
+  <circle cx="84" cy="296" r="11" class="f-indigo"/>
+  <text class="chip" x="84" y="296" text-anchor="middle" dy="0.35em">3</text>
+  <text class="nb" x="106" y="300" data-fit="372" >guardar un id repetido falla</text>
+  <circle cx="84" cy="336" r="11" class="f-indigo"/>
+  <text class="chip" x="84" y="336" text-anchor="middle" dy="0.35em">4</text>
+  <text class="nb" x="106" y="340" data-fit="372" >actualizar un id que no existe falla</text>
+  <circle cx="84" cy="376" r="11" class="f-indigo"/>
+  <text class="chip" x="84" y="376" text-anchor="middle" dy="0.35em">5</text>
+  <text class="nb" x="106" y="380" data-fit="372" >listar devuelve los productos ordenados por id</text>
+  <circle cx="84" cy="416" r="11" class="f-indigo"/>
+  <text class="chip" x="84" y="416" text-anchor="middle" dy="0.35em">6</text>
+  <text class="nb" x="106" y="420" data-fit="372" >listar sin productos devuelve una lista vacía</text>
+  <line x1="72" y1="456" x2="472" y2="456" style="stroke:var(--indigo-b)" stroke-width="1"/>
+  <text class="nb mono" x="72" y="486" data-fit="400" >abstract ProductoDao crearDaoVacio()</text>
+  <rect class="card n-slate" x="592" y="156" width="304" height="112" rx="12" />
+  <text class="h t-slate" x="616" y="186" >SUBCLASE</text>
+  <text class="nt t-slate mono" x="616" y="212" data-fit="256" >ProductoDaoMemoriaTest</text>
+  <text class="nb mono" x="616" y="240" data-fit="256" >new ProductoDaoMemoria()</text>
+  <path class="link s-slate" d="M592,212 H508" style="marker-end:url(#tri-slate)"/>
+  <rect class="card n-teal" x="592" y="352" width="304" height="112" rx="12" />
+  <text class="h t-teal" x="616" y="382" >SUBCLASE</text>
+  <text class="nt t-teal mono" x="616" y="408" data-fit="256" >ProductoDaoJdbcTest</text>
+  <text class="nb mono" x="616" y="436" data-fit="256" >new ProductoDaoJdbc(tienda_test)</text>
+  <path class="link s-teal" d="M592,408 H508" style="marker-end:url(#tri-teal)"/>
+  <rect x="520" y="187" width="61" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-slate mono" x="550" y="196" text-anchor="middle" data-fit="57" dy="0.35em">extends</text>
+  <rect x="520" y="383" width="61" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-teal mono" x="550" y="392" text-anchor="middle" data-fit="57" dy="0.35em">extends</text>
+  <text class="lbl" x="992" y="148" text-anchor="middle" data-fit="90" >Memoria</text>
+  <text class="lbl" x="1088" y="148" text-anchor="middle" data-fit="90" >JDBC</text>
+  <circle cx="932" cy="216" r="9" class="f-slate"/>
+  <text class="chip" x="932" y="216" text-anchor="middle" dy="0.35em">1</text>
+  <circle cx="992" cy="216" r="12" style="fill:var(--surface);stroke:var(--slate-b)" stroke-width="2"/>
+  <circle cx="1088" cy="216" r="12" style="fill:var(--surface);stroke:var(--teal-b)" stroke-width="2"/>
+  <circle cx="932" cy="256" r="9" class="f-slate"/>
+  <text class="chip" x="932" y="256" text-anchor="middle" dy="0.35em">2</text>
+  <circle cx="992" cy="256" r="12" style="fill:var(--surface);stroke:var(--slate-b)" stroke-width="2"/>
+  <circle cx="1088" cy="256" r="12" style="fill:var(--surface);stroke:var(--teal-b)" stroke-width="2"/>
+  <circle cx="932" cy="296" r="9" class="f-slate"/>
+  <text class="chip" x="932" y="296" text-anchor="middle" dy="0.35em">3</text>
+  <circle cx="992" cy="296" r="12" style="fill:var(--surface);stroke:var(--slate-b)" stroke-width="2"/>
+  <circle cx="1088" cy="296" r="12" style="fill:var(--surface);stroke:var(--teal-b)" stroke-width="2"/>
+  <circle cx="932" cy="336" r="9" class="f-slate"/>
+  <text class="chip" x="932" y="336" text-anchor="middle" dy="0.35em">4</text>
+  <circle cx="992" cy="336" r="12" style="fill:var(--surface);stroke:var(--slate-b)" stroke-width="2"/>
+  <circle cx="1088" cy="336" r="12" style="fill:var(--surface);stroke:var(--teal-b)" stroke-width="2"/>
+  <circle cx="932" cy="376" r="9" class="f-slate"/>
+  <text class="chip" x="932" y="376" text-anchor="middle" dy="0.35em">5</text>
+  <circle cx="992" cy="376" r="12" style="fill:var(--surface);stroke:var(--slate-b)" stroke-width="2"/>
+  <circle cx="1088" cy="376" r="12" style="fill:var(--surface);stroke:var(--teal-b)" stroke-width="2"/>
+  <circle cx="932" cy="416" r="9" class="f-slate"/>
+  <text class="chip" x="932" y="416" text-anchor="middle" dy="0.35em">6</text>
+  <circle cx="992" cy="416" r="12" style="fill:var(--surface);stroke:var(--slate-b)" stroke-width="2"/>
+  <circle cx="1088" cy="416" r="12" style="fill:var(--surface);stroke:var(--teal-b)" stroke-width="2"/>
+  <rect class="card n-green" x="912" y="470" width="240" height="44" rx="22" />
+  <text class="nt t-green" x="1032" y="492" text-anchor="middle" data-fit="220" dy="0.35em">Meta: 12 de 12 en verde</text>
+  <text class="foot" x="48" y="580" data-fit="1104" >Si una implementación pasa todas las reglas, se puede enchufar en lugar de la otra sin que el servicio lo note.</text>
+</svg>

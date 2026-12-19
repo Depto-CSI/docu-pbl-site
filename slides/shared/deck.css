@@ -1,0 +1,74 @@
+/* Estilos comunes de las presentaciones de transacciones (S6.3, S8.3). Paleta Icesi 2026. */
+:root { --blue: #5454E9; --purple: #865CF0; --green: #4CB979; --yellow: #E4EB60; --orange: #E9683B; --ink: #1e1b4b; }
+body { margin: 0; }
+.reveal .slides { overflow: visible; }
+
+/* ── Diapositiva visual: título compacto, logo pequeño, escenario de 1216x560 ── */
+.slide.vis .logo-positive { position: absolute !important; left: auto !important; right: 36px !important; top: 22px !important; width: 150px !important; height: auto !important; }
+.slide.vis .slide-header { position: absolute !important; left: 48px !important; top: 34px !important; width: 1000px !important; height: auto !important; }
+.slide.vis .slide-header h2 { position: static !important; top: auto !important; bottom: auto !important; font-size: 40px !important; line-height: 1.1 !important; margin: 0 !important; white-space: nowrap; }
+.slide.vis .vis-kicker { position: absolute; left: 50px; top: 88px; font-size: 16px; font-weight: 800; letter-spacing: 2px; color: var(--purple); text-transform: uppercase; }
+.slide.vis .vis-stage { position: absolute; left: 32px; top: 132px; width: 1216px; height: 560px; }
+.stage-svg { display: block; overflow: visible; }
+
+/* ── Frase grande sobre color ── */
+.statement { position: absolute; inset: 0; width: 1280px; height: 720px; display: flex; flex-direction: column; justify-content: center; padding: 0 120px; box-sizing: border-box;
+  color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800; font-size: 58px; line-height: 1.15; text-align: left; }
+.statement small { display: block; margin-top: 28px; font-size: 26px; font-weight: 600; opacity: .85; line-height: 1.4; }
+.statement em { font-style: normal; color: var(--yellow); }
+
+/* ── Mosaicos de color ── */
+.tiles { display: grid; gap: 18px; }
+.tile { background: var(--c); color: #fff; border-radius: 20px; padding: 20px 22px; min-height: 150px; box-sizing: border-box; box-shadow: 0 10px 24px -14px var(--c); }
+.tile-i { margin-bottom: 6px; }
+.tile-t { font-size: 25px; font-weight: 800; line-height: 1.15; margin-bottom: 8px; }
+.tile-b { font-size: 18px; line-height: 1.4; opacity: .95; }
+.tile code, .tile-b code { background: rgba(255,255,255,.22); color: #fff; padding: 1px 6px; border-radius: 5px; font-size: .9em; }
+.ask { font-size: 24px; font-weight: 800; color: var(--blue); margin-top: 18px; }
+
+/* ── Código con notas ── */
+.two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 26px; align-items: start; }
+.col { min-width: 0; }
+.reveal pre { position: relative; width: 100%; box-sizing: border-box; margin: 0; box-shadow: none; background: transparent !important; padding: 0 !important; border: 0 !important; }
+.reveal pre code { background: #1e1b4b !important; padding: 16px 18px; border-radius: 16px; max-height: 540px; font-size: 15px !important; line-height: 1.45 !important; color: #e6edf3 !important; }
+.reveal pre code td.hljs-ln-code, .reveal pre code .hljs-ln-line { color: #e6edf3; }
+.reveal pre code table, .reveal pre code tr, .reveal pre code td { border: 0 !important; background: transparent !important; padding: 0 !important; margin: 0 !important; width: auto !important; font-size: inherit !important; }
+.reveal pre code td.hljs-ln-numbers { padding-right: 14px !important; color: #6b6b9a; text-align: right; user-select: none; }
+.hljs-meta { color: #79c0ff; } .hljs-keyword { color: #ff7b72; } .hljs-type, .hljs-title.class_ { color: #ffa657; }
+.hljs-title.function_ { color: #d2a8ff; } .hljs-string { color: #7ee787; } .hljs-number, .hljs-literal { color: #f2cc60; }
+.hljs-comment { color: #8b949e; font-style: italic; } .hljs-attr { color: #f472b6; } .hljs-attribute { color: #ffa657; }
+.note-card { display: flex; gap: 16px; align-items: flex-start; background: #fff; border-radius: 20px; padding: 20px 22px; border: 3px solid var(--c); box-shadow: 0 14px 30px -18px var(--c); }
+.note-n { flex: 0 0 52px; height: 52px; border-radius: 50%; background: var(--c); color: #fff; font-size: 26px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.note-t { font-size: 25px; font-weight: 800; color: var(--c); margin-bottom: 6px; line-height: 1.15; }
+.note-b { font-size: 20px; line-height: 1.45; color: #1e293b; }
+.note-b code { font-size: .9em; background: #eef0fd; padding: 1px 6px; border-radius: 5px; }
+
+/* ── Animaciones de paso (fragmentos) ── */
+.reveal .slides section .fragment.fly { opacity: 0; visibility: hidden; transform: translate(var(--fx, 0px), var(--fy, 0px)); transition: transform .9s cubic-bezier(.2,.8,.2,1), opacity .35s ease, visibility 0s .9s; }
+.reveal .slides section .fragment.fly.visible { opacity: 1; visibility: inherit; transform: none; transition: transform .9s cubic-bezier(.2,.8,.2,1), opacity .35s ease; }
+.reveal .slides section .fragment.pop { opacity: 0; transform: scale(.4); transform-box: fill-box; transform-origin: center; transition: transform .55s cubic-bezier(.3,1.5,.5,1), opacity .25s ease; }
+.reveal .slides section .fragment.pop.visible { opacity: 1; transform: none; }
+.reveal .slides section .fragment.grow { opacity: 1; transform: scaleY(0); transform-box: fill-box; transform-origin: bottom; transition: transform .9s cubic-bezier(.2,.8,.2,1); }
+.reveal .slides section .fragment.grow.visible { transform: none; }
+.reveal .slides section .fragment.stamp { opacity: 0; transform: scale(2.2) rotate(-28deg); transform-box: fill-box; transform-origin: center; transition: transform .45s cubic-bezier(.3,1.4,.5,1), opacity .2s ease; }
+.reveal .slides section .fragment.stamp.visible { opacity: 1; transform: rotate(-8deg); }
+/* aguja que gira desde --rot hasta su posición dibujada, alrededor de (--ox, --oy) del SVG */
+.reveal .slides section .fragment.swing { opacity: 0; transform: rotate(var(--rot, 0deg)); transform-box: view-box; transform-origin: var(--ox) var(--oy); transition: none; }
+.reveal .slides section .fragment.swing.visible { opacity: 1; transform: none; transition: transform 1.2s cubic-bezier(.3,1.25,.5,1); }
+.reveal .slides section .fragment.shake.visible { animation: dk-shake .5s ease .15s 2; transform-box: fill-box; }
+@keyframes dk-shake { 0%,100% { transform: translateX(0) } 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
+.pulse { animation: dk-pulse 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes dk-pulse { 50% { opacity: .55 } }
+@media (prefers-reduced-motion: reduce) { .reveal .slides section .fragment { transition: opacity .2s !important; animation: none !important; } .pulse { animation: none; } }
+
+/* ── Pantalla completa (ver references/memory.md de la skill, "Pantalla completa") ── */
+html, body { margin: 0; height: 100%; overflow: hidden; background: #ffffff !important; }
+.reveal, .reveal-viewport { background: #ffffff !important; }
+.reveal { position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100vh !important; }
+.reveal .slides section:not(.present) { visibility: hidden !important; }
+#fullscreen-btn { position: fixed; left: 18px; bottom: 14px; z-index: 50; display: flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 20px; border: none; cursor: pointer; background: rgba(255,255,255,0.92); color: #5454E9;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.18); font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 700;
+  opacity: 0.7; transition: opacity .15s ease, background .15s ease; }
+#fullscreen-btn:hover, #fullscreen-btn:focus-visible { opacity: 1; background: #ffffff; }
+:fullscreen #fullscreen-btn, #fullscreen-btn[hidden] { display: none; }

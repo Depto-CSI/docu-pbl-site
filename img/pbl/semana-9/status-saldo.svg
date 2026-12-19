@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 560" width="100%" role="img" aria-labelledby="status-saldo-ttl status-saldo-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="status-saldo-ttl">Un estado, un status</title>
+  <desc id="status-saldo-dsc">Diagrama de estados de la pantalla de saldo: initial pasa a loading con BalanceRequested; loading termina en success, empty o failure. Desde failure, Reintentar vuelve a loading. A la derecha, el skeleton que se ve en loading.</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; --code:#1F2430; --code-head:#2A3040; --code-ink:#D5DAE5; --code-dim:#8A93A8; }
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{fill:var(--ink);font-size:15px;font-weight:700;}
+      .nb{fill:var(--ink-2);font-size:13px;}
+      .lbl{fill:var(--ink-3);font-size:12px;font-weight:600;}
+      .foot{fill:var(--ink-3);font-size:12.5px;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .surf{fill:var(--surface);stroke:var(--line);stroke-width:1.5;}
+      .code{fill:var(--code);} .codeh{fill:var(--code-head);} .ci{fill:var(--code-ink);} .cd{fill:var(--code-dim);}
+      .link{fill:none;stroke-width:2;}
+      .dash{stroke-dasharray:6 5;}
+      .card{stroke-width:1.5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .chip{fill:#FFFFFF;font-size:12px;font-weight:700;}
+      .phone{fill:var(--ink);} .screen{fill:#FFFFFF;} .sk{fill:#E6E9F0;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);} .hl-indigo{fill:var(--indigo-t);fill-opacity:.28;}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);} .hl-teal{fill:var(--teal-t);fill-opacity:.28;}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);} .hl-amber{fill:var(--amber-t);fill-opacity:.28;}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);} .hl-rose{fill:var(--rose-t);fill-opacity:.28;}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);} .hl-violet{fill:var(--violet-t);fill-opacity:.28;}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);} .hl-green{fill:var(--green-t);fill-opacity:.28;}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);} .hl-slate{fill:var(--slate-t);fill-opacity:.28;}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker><marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker><marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker><marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker><marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker><marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker><marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="960" height="560" rx="16" style="fill:var(--bg)"/>
+  <text x="48" y="56" class="title" text-anchor="start">Un estado, un status</text>
+  <text x="48" y="82" class="sub" text-anchor="start" data-fit="864">La pantalla de saldo pasa por cinco momentos. El status dice cuál, y el BlocBuilder dibuja uno por cada uno.</text>
+  <rect x="48" y="120" width="160" height="64" rx="12" class="card n-slate"/>
+  <text x="64" y="148" class="nt mono" text-anchor="start" data-fit="128">initial</text>
+  <text x="64" y="172" class="nb" text-anchor="start" data-fit="128">nada pedido aún</text>
+  <rect x="264" y="120" width="170" height="64" rx="12" class="hero n-amber"/>
+  <text x="280" y="148" class="nt mono" text-anchor="start" data-fit="138">loading</text>
+  <text x="280" y="172" class="nb" text-anchor="start" data-fit="138">esperando datos</text>
+  <rect x="520" y="112" width="180" height="64" rx="12" class="card n-green"/>
+  <text x="536" y="140" class="nt mono" text-anchor="start" data-fit="148">success</text>
+  <text x="536" y="164" class="nb" text-anchor="start" data-fit="148">saldo y viajes</text>
+  <rect x="520" y="196" width="180" height="64" rx="12" class="card n-teal"/>
+  <text x="536" y="224" class="nt mono" text-anchor="start" data-fit="148">empty</text>
+  <text x="536" y="248" class="nb" text-anchor="start" data-fit="148">sin viajes</text>
+  <rect x="520" y="280" width="180" height="64" rx="12" class="card n-rose"/>
+  <text x="536" y="308" class="nt mono" text-anchor="start" data-fit="148">failure</text>
+  <text x="536" y="332" class="nb" text-anchor="start" data-fit="148">mensaje de error</text>
+  <path d="M210,152 H260" class="link s-slate a-slate"/>
+  <path d="M436,146 Q480,144 516,144" class="link s-green a-green"/>
+  <path d="M436,156 Q480,228 516,228" class="link s-teal a-teal"/>
+  <path d="M436,166 Q470,312 516,312" class="link s-rose a-rose"/>
+  <path d="M610,346 V372 H349 V188" class="link s-amber a-amber dash"/>
+  <text x="360" y="364" class="nb t-amber" text-anchor="start">Reintentar: otra vez loading</text>
+  <text x="236" y="206" class="lbl mono" text-anchor="middle">BalanceRequested</text>
+  <rect x="744" y="108" width="168" height="252" rx="26" class="phone"/>
+  <rect x="752" y="116" width="152" height="236" rx="20" class="screen"/>
+  <path d="M752,136 A20,20 0 0 1 772,116 H884 A20,20 0 0 1 904,136 V164 H752 Z" fill="#CDEBD7"/>
+  <text x="766" y="146" font-size="13.5" font-weight="600" fill="#161A26">Saldo</text>
+  <rect x="764" y="178" width="128" height="34" rx="8" class="sk"/>
+  <rect x="764" y="222" width="128" height="34" rx="8" class="sk"/>
+  <rect x="764" y="266" width="128" height="34" rx="8" class="sk"/>
+  <rect x="764" y="310" width="128" height="34" rx="8" class="sk"/>
+  <text x="828" y="380" class="lbl" text-anchor="middle">loading: skeleton</text>
+  <rect x="48" y="420" width="10" height="18" rx="3" class="t-green"/>
+  <text x="68" y="434" class="nb mono ink" text-anchor="start">success</text>
+  <text x="150" y="434" class="nb" text-anchor="start" data-fit="760">Saldo $5.000 y dos viajes (Ana)</text>
+  <rect x="48" y="450" width="10" height="18" rx="3" class="t-teal"/>
+  <text x="68" y="464" class="nb mono ink" text-anchor="start">empty</text>
+  <text x="150" y="464" class="nb" text-anchor="start" data-fit="760">Saldo $0 y "Esta tarjeta todavía no tiene viajes" (Sofía)</text>
+  <rect x="48" y="480" width="10" height="18" rx="3" class="t-rose"/>
+  <text x="68" y="494" class="nb mono ink" text-anchor="start">failure</text>
+  <text x="150" y="494" class="nb" text-anchor="start" data-fit="760">"No se pudo consultar el saldo" y el botón Reintentar</text>
+</svg>

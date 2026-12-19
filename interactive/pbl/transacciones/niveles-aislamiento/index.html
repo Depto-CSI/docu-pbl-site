@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Niveles de aislamiento</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-sequence.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+(function () {
+  var msg = function (from, to, label, kind, extra) { var m = { from: from, to: to, label: label, kind: kind }; for (var k in extra) m[k] = extra[k]; return m; };
+
+  var PH = ['Primera lectura', 'T2 cambia sin confirmar', 'T2 confirma'];
+  var N = ['READ UNCOMMITTED', 'READ COMMITTED', 'REPEATABLE READ'];
+  function build(o) {
+    var s = [], n = o.nivel;
+    var st = function (p, t, c, m, t1, bd, t2) { s.push({ phase: p, title: t, caption: c, msgs: m, state: { t1: t1, bd: bd, t2: t2 } }); };
+    st(0, 'T1 lee el saldo', 'T1 trabaja en ' + N[n] + '.', [msg('t1', 'bd', 'SELECT saldo', 'ctl'), msg('bd', 't1', '500', 'ack')], 'leyó 500', 'saldo=500', '—');
+    st(1, 'T2 actualiza sin confirmar', 'T2 cambia el saldo pero todavía no hace commit; podría deshacerlo.', [msg('t2', 'bd', 'UPDATE saldo=400', 'data')], 'leyó 500', '400 sin confirmar', 'cambió, sin commit');
+    var v1 = n === 0 ? '400' : '500';
+    st(1, 'T1 vuelve a leer', n === 0 ? 'Lectura sucia: T1 ve un 400 que nunca se ha confirmado.' : 'T1 no ve cambios sin confirmar: sigue leyendo 500.', [msg('t1', 'bd', 'SELECT saldo', 'ctl'), msg('bd', 't1', v1, 'ack')], 'leyó ' + v1, '400 sin confirmar', 'cambió, sin commit');
+    st(2, 'T2 confirma', 'Ahora el 400 es definitivo para todos los que lean de nuevo.', [msg('t2', 'bd', 'COMMIT', 'ctl')], 'leyó ' + v1, 'saldo=400', 'confirmó');
+    var v2 = n === 2 ? '500' : '400';
+    st(2, 'T1 lee por tercera vez', n === 2 ? 'REPEATABLE READ: T1 trabaja sobre la foto del inicio y sigue viendo 500 en toda la transacción.' : (n === 1 ? 'Lectura no repetible: la misma consulta, dentro de la misma transacción, dio 500 y ahora 400.' : 'T1 ve 400; antes ya había visto un valor sin confirmar.'), [msg('t1', 'bd', 'SELECT saldo', 'ctl'), msg('bd', 't1', v2, 'ack')], 'leyó ' + v2, 'saldo=400', 'confirmó');
+    return s;
+  }
+  DK.player({ wide: true, mount: document.getElementById('app'), ariaLabel: 'Dos transacciones concurrentes: qué lee T1 según el nivel de aislamiento', phases: PH,
+    scene: function (svg) { return DK.sequence({ svg: svg, trayCount: 0, idleState: 'Esperando', phases: PH,
+      actors: [{ id: 't1', label: 'T1 (lee)', icon: 'user' }, { id: 'bd', label: 'Base de datos', icon: 'database' }, { id: 't2', label: 'T2 (escribe)', icon: 'user' }] }); },
+    build: build,
+    toggles: [{ key: 'nivel', type: 'select', label: 'Nivel de aislamiento de T1', options: N, value: 1, restart: 'first' }],
+    intro: { kicker: 'LECTURAS CONCURRENTES', title: '¿Qué ve T1?', text: 'Cambia el nivel de aislamiento y compara qué lee T1 en cada momento. En PostgreSQL, READ UNCOMMITTED se comporta como READ COMMITTED.' } });
+
+})();
+</script>
+</body>
+</html>

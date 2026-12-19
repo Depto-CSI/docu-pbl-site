@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pool de conexiones — PBL Icesi</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+  <link rel="stylesheet" href="../dist/main.css">
+  <link rel="stylesheet" href="../shared/deck.css">
+</head>
+<body>
+<div class="reveal"><div class="slides" id="icesi-slides"></div></div>
+
+<button id="fullscreen-btn" type="button" title="Pantalla completa (o tecla F)">
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" stroke="#5454E9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  Pantalla completa
+</button>
+
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+<script src="../dist/main.js"></script>
+<script src="../shared/escenas.js"></script>
+<script>
+const { P, tint, F, FD, fly, stages, none, T, R, Ci, at, chip, arrow, person, db, server, coin, flag, lock, bolt, cross, check,
+  big, panel, scene, vis, statement, codeSteps, notes, two, tiles, svgIcon } = esc6;
+
+const fig = (semana, name, alt) => `<img src="../../img/pbl/${semana}/${name}.svg" alt="${alt}" style="width:100%;max-height:540px;object-fit:contain">`;
+
+// pieza interactiva de la lectura, escalada al escenario de 1216 x 560
+const pieza = (name, title, h = 650) => `<div style="width:1216px;height:560px;overflow:hidden;border-radius:16px;box-shadow:0 0 0 2px #CECFD4">
+  <iframe src="../../interactive/pbl/${name}/index.html?theme=light" title="${title}" loading="lazy"
+    style="width:${Math.round(1216 / 0.86)}px;height:${Math.round(h)}px;border:0;transform:scale(.86);transform-origin:0 0;background:#fff"></iframe></div>`;
+
+const slides = [
+
+  icesi.titleSlideA('Pool de conexiones', 'Transacciones como lógica de negocio <span class="slide-footer-tag">Semana 11 · Sesión 1</span>'),
+
+  statement('Abrir una conexión<br>cuesta más que <em>consultar</em>.', P.blue, 'TCP, autenticación y un proceso nuevo en PostgreSQL. Varios milisegundos, contra menos de uno de la consulta.'),
+
+  vis('Sin pool y con pool', fig('semana-11', 'abrir-frente-a-prestar', 'Dos líneas de tiempo: sin pool cada consulta va precedida de una apertura larga; con pool, de un préstamo instantáneo'), { html: true }),
+
+  vis('Dos problemas sin pool', tiles([
+    ['Tiempo', 'Cada petición paga la apertura y el cierre. En el taller, 2.000 consultas con 8 hilos: unos 1.800 ms.', P.orange],
+    ['Concurrencia', 'Las conexiones crecen con los hilos. Con 150 hilos: <code>too many clients</code>, sin ninguna fuga.', P.purple],
+  ], 2), { html: true }),
+
+  statement('Abrir pocas<br>y <em>prestarlas</em>.', P.green, 'El patrón Object Pool de la semana 7, aplicado a conexiones.'),
+
+  vis('Un pool de conexiones', pieza('pool/pool-de-conexiones', 'Un pool de conexiones: sin pool, con un pool de 3 y con una fuga', 560), { html: true }),
+
+  two('El código que consulta no cambia', codeSteps(`
+public String nombreDe(String documento) {
+    try (Connection con = dataSource.getConnection();
+         PreparedStatement ps = con.prepareStatement(
+                 "SELECT nombre FROM cliente WHERE documento = ?")) {
+        ps.setString(1, documento);
+        try (ResultSet rs = ps.executeQuery()) {
+            return rs.next() ? rs.getString(1) : null;
+        }
+    } catch (SQLException e) {
+        throw new DataAccessException("No se pudo consultar", e);
+    }
+}`, '2|5-8|9'), notes([
+    ['Pedir', 'Sin pool abre una conexión. Con pool, saca una de la cola.'],
+    ['Usar', 'La consulta es la misma: el pool le entrega un envoltorio que se comporta como la conexión.'],
+    ['Cerrar', 'Sin pool, <code>close()</code> la destruye. Con pool, la devuelve.'],
+  ])),
+
+  vis('El ciclo de un préstamo', fig('semana-11', 'ciclo-de-un-prestamo', 'Libres, prestada y devolver, con el tiempo de espera y la fuga'), { html: true }),
+
+  two('Prestar: un envoltorio con Proxy', codeSteps(`
+Connection fisica = libres.poll(espera.toMillis(), MILLISECONDS);
+if (fisica == null) {
+    throw new SQLException("No hubo una conexión libre");
+}
+return (Connection) Proxy.newProxyInstance(loader, CONNECTION,
+        (proxy, metodo, args) -> {
+            if (metodo.getName().equals("close")) {
+                devolver(fisica);
+                return null;
+            }
+            return invocar(metodo, fisica, args);
+        });`, '1|2-4|5-6|7-10|11'), notes([
+    ['Esperar', '<code>poll</code> espera a que haya una libre, con un límite.'],
+    ['Rendirse', 'Si se vence la espera, falla. Mejor que ahogar la base.'],
+    ['Envolver', 'El hilo recibe un objeto que implementa <code>Connection</code>.'],
+    ['close()', 'Devuelve la conexión física a la cola en vez de cerrarla.'],
+    ['Lo demás', 'Pasa a la conexión física tal cual.'],
+  ])),
+
+  vis('Gestionar las conexiones', tiles([
+    ['Tamaño fijo', 'Cuando no hay libres, se espera. Más grande no siempre es más rápido: unas dos por núcleo de la base, y medir.', P.blue],
+    ['Préstamos cortos', 'Pedirla lo más tarde posible y devolverla lo más pronto posible.', P.purple],
+    ['Devolverla limpia', 'Rollback de lo pendiente, autocommit y aislamiento como al abrirla.', P.green],
+    ['Validarla', 'Una conexión abierta hace una hora puede estar muerta. <code>isValid()</code> antes de prestarla.', P.orange],
+  ], 2), { html: true }),
+
+  statement('El siguiente hilo hereda<br>lo que el anterior <em>dejó</em>.', P.purple, 'Una transacción a medias, un nivel de aislamiento. Sin pool la conexión moría; con pool, se recicla.'),
+
+  vis('Monitorear: tres números', tiles([
+    ['En uso', 'Conexiones prestadas que no han vuelto.', P.blue],
+    ['Libres', 'Abiertas y listas para prestar.', P.green],
+    ['Esperando', 'Hilos detenidos en <code>getConnection()</code>. Todo el tiempo, con 0 libres: algo retiene conexiones.', P.orange],
+  ], 3) + FD('<div class="ask">HikariCP: total=10, active=10, idle=0, waiting=7.</div>', 3), { html: true }),
+
+  statement('Con pool, una fuga<br><em>no</em> llega a la base.', P.orange, 'PostgreSQL ve siempre 10 conexiones. Lo que se vacía es el pool, y fallan todos los métodos, no solo el que tiene el error.'),
+
+  vis('Encontrar la fuga', tiles([
+    ['Anotar el préstamo', 'Qué hilo, desde cuándo y la pila de llamadas de <code>getConnection()</code>.', P.blue],
+    ['Préstamos viejos', 'Uno que lleva mucho más de lo normal es casi seguro una fuga.', P.purple],
+    ['La línea', 'La pila dice qué método pidió la conexión: <code>Consultas.stockDe</code>.', P.green],
+    ['HikariCP', '<code>leakDetectionThreshold</code>: «Apparent connection leak detected».', P.orange],
+  ], 2), { html: true }),
+
+  vis('En producción: HikariCP', tiles([
+    ['maximumPoolSize', 'El tamaño del pool.', P.blue],
+    ['connectionTimeout', 'Cuánto espera <code>getConnection()</code> antes de fallar.', P.purple],
+    ['maxLifetime', 'Cuánto vive una conexión antes de reemplazarla.', P.green],
+    ['leakDetectionThreshold', 'Cuándo un préstamo se reporta como fuga.', P.orange],
+  ], 2) + FD('<div class="ask">Spring Boot y Hibernate toman sus conexiones de un pool.</div>', 4), { html: true }),
+
+  vis('El taller', tiles([
+    ['Medir sin pool', '8 hilos y 150 hilos contra PostgreSQL.', P.blue],
+    ['Escribir el pool', '<code>BlockingQueue</code>, <code>Proxy</code> y devolverla limpia.', P.purple],
+    ['Monitorear', 'En uso, libres, esperando y préstamos viejos.', P.green],
+    ['Comparar', 'La misma carga, con fuga, en tu pool y en HikariCP.', P.orange],
+  ], 2), { html: true }),
+
+  vis('Para llevar', tiles([
+    ['Abrir es caro', 'El pool lo paga una vez, al arrancar.', P.blue],
+    ['Mismo DataSource', 'El código que consulta no cambia.', P.purple],
+    ['close() devuelve', 'Y la conexión vuelve limpia.', P.green],
+    ['Una fuga vacía el pool', 'try-with-resources sigue siendo obligatorio.', P.orange],
+  ], 2), { html: true }),
+];
+
+document.getElementById('icesi-slides').innerHTML = slides.join('\n');
+icesi.init({ keyboard: { 70: null } }); // la tecla F la maneja pantalla-completa.js
+</script>
+<script src="../shared/pantalla-completa.js"></script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El DAO como toma y enchufe</title>
+<link rel="stylesheet" href="../../../_shared/dk-base.css">
+</head>
+<body>
+<div id="app"></div>
+<script>if (window.parent === window) document.documentElement.classList.add('solo');</script>
+<script src="../../../_shared/dk-theme.js"></script>
+<script src="../../../_shared/dk-kit.js"></script>
+<script src="../../../_shared/dk-icons.js"></script>
+<script src="../../../_shared/dk-flow.js"></script>
+<script src="../../../_shared/dk-canvas.js"></script>
+<script src="../../../_shared/dk-player.js"></script>
+<script>
+/* La interfaz ProductoDao es una toma; cada implementación (JDBC, memoria, CSV) es un enchufe con las mismas clavijas. Main elige
+   cuál enchufar y VentaService no cambia. La cuarta opción es un contrato con fugas (devuelve ResultSet y lanza SQLException):
+   no encaja y obliga al servicio a saber JDBC. Patrón "Contrato como toma y enchufe" (DK.canvas). Solo DATOS. */
+(function () {
+  var DOCK = [362, 190];   // con size 50 y la toma en x = 280: x + 82
+  var IMPL = [
+    { id: 'jdbc', nombre: 'ProductoDaoJdbc', crea: 'new ProductoDaoJdbc(dataSource)', hace: 'SELECT … WHERE id = ?',
+      caption: 'ProductoDaoJdbc pide una conexión al DataSource, ejecuta el SELECT y convierte la fila en un Producto con mapear(rs).' },
+    { id: 'mem', nombre: 'ProductoDaoMemoria', crea: 'new ProductoDaoMemoria()', hace: 'productos.get(7)',
+      caption: 'ProductoDaoMemoria busca en un mapa. No hay base de datos: las pruebas de VentaService corren en milisegundos.' },
+    { id: 'csv', nombre: 'ProductoDaoCsv', crea: 'new ProductoDaoCsv(archivo)', hace: 'lee productos.csv',
+      caption: 'ProductoDaoCsv lee el archivo, busca la línea del producto 7 y la convierte en un Producto.' },
+  ];
+  var MODES = ['JDBC (PostgreSQL)', 'En memoria', 'CSV', 'Un contrato con fugas'];
+
+  var items = [
+    { id: 'svc', type: 'node', icon: 'gear', x: 90, y: 190, size: 56, label: 'VentaService', sub: 'vender(7, "1001", 2)', c: 'p1' },
+    { id: 'toma', type: 'node', icon: 'socket', lp: 'above', x: 280, y: 190, size: 50, label: 'ProductoDao', sub: 'buscar · listar · guardar · actualizar' },
+    { id: 'jdbc', type: 'node', icon: 'plug', glyph: 'database', x: 530, y: 64, size: 50, lp: 'right', ldx: 18, label: 'ProductoDaoJdbc', sub: 'PostgreSQL' },
+    { id: 'mem', type: 'node', icon: 'plug', glyph: 'flask', x: 530, y: 160, size: 50, lp: 'right', ldx: 18, label: 'ProductoDaoMemoria', sub: 'un mapa, para probar' },
+    { id: 'csv', type: 'node', icon: 'plug', glyph: 'file', x: 530, y: 256, size: 50, lp: 'right', ldx: 18, label: 'ProductoDaoCsv', sub: 'un archivo de texto' },
+    { id: 'fuga', type: 'node', icon: 'plug', glyph: 'filecode', x: 530, y: 160, size: 50, lp: 'right', ldx: 18, label: 'Contrato con fugas', sub: 'ResultSet buscar(String sql)', hidden: true },
+    { id: 'f1', type: 'tag', x: 96, y: 284, text: 'escribe el SQL', hidden: true },
+    { id: 'f2', type: 'tag', x: 96, y: 318, text: 'recorre un ResultSet', hidden: true },
+    { id: 'f3', type: 'tag', x: 96, y: 352, text: 'captura SQLException', hidden: true },
+    { id: 'cnt', type: 'tag', x: 330, y: 352, text: 'líneas de VentaService que cambian: 0', hidden: true },
+  ];
+
+  function build(o) {
+    var m = o.impl || 0, s = [];
+    s.push({ phase: 0, title: 'El servicio solo conoce la toma', solo: true, focus: ['svc', 'toma'],
+      links: [{ from: 'svc', to: 'toma', kind: 'ctl', label: 'buscar(7)' }],
+      caption: 'VentaService le pide productos a ProductoDao: buscar, listar, guardar y actualizar. No sabe qué hay detrás de la toma.' });
+    s.push({ phase: 0, title: 'Tres implementaciones con las mismas clavijas', focus: ['jdbc', 'mem', 'csv'],
+      links: [{ from: 'jdbc', to: 'toma', kind: 'dep', curve: -20 }, { from: 'mem', to: 'toma', kind: 'dep', label: 'implementa' }, { from: 'csv', to: 'toma', kind: 'dep', curve: 20 }],
+      badge: { jdbc: { text: 'encaja', tone: 'ok', pos: 'top' }, mem: { text: 'encaja', tone: 'ok', pos: 'top' }, csv: { text: 'encaja', tone: 'ok', pos: 'top' } },
+      caption: 'Las tres implementan la misma interfaz: los mismos cuatro métodos con los mismos tipos (Producto, Optional, List). Por eso encajan en la misma toma.' });
+
+    if (m < 3) {
+      var k = IMPL[m], at = {}, st = {}, badge = {};
+      at[k.id] = DOCK;
+      IMPL.forEach(function (i) { st[i.id] = i.id === k.id ? 'ok' : 'dim'; });
+      s.push({ phase: 1, title: 'Main enchufa ' + k.nombre, focus: ['toma', k.id], state: st, at: at,
+        caption: 'El único lugar que elige la implementación es Main: ' + k.crea + '. Luego se la pasa a VentaService en el constructor.' });
+      badge[k.id] = { text: k.hace, tone: 'ctl', pos: 'bottom' };
+      badge.svc = { text: 'Producto 7 · stock 5', tone: 'ok', pos: 'top' };
+      s.push({ phase: 1, title: 'buscar(7) llega a ' + k.nombre, focus: ['svc', k.id], state: st, badge: badge,
+        links: [{ from: 'svc', to: 'toma', kind: 'ctl', label: 'buscar(7)' }],
+        caption: k.caption + ' VentaService recibe lo mismo: un Optional<Producto>.' });
+      s.push({ phase: 1, title: 'El servicio no cambió', focus: ['svc', 'cnt'], state: Object.assign({ cnt: 'ok', svc: 'ok' }, st), show: ['cnt'],
+        caption: 'VentaService es el mismo archivo con las tres implementaciones. Cambia la opción del selector y compara.' });
+    } else {
+      var dim = { jdbc: 'dim', mem: 'dim', csv: 'dim' };
+      s.push({ phase: 1, title: 'Un contrato con fugas', focus: ['fuga', 'toma'], show: ['fuga'], at: { fuga: [392, 246] }, hide: ['jdbc', 'mem', 'csv'],
+        state: Object.assign({ fuga: 'err' }, dim), badge: { fuga: { text: 'no encaja', tone: 'err', pos: 'top' } },
+        caption: 'ResultSet buscar(String sql) throws SQLException: las clavijas son de JDBC. Una implementación en memoria o en CSV no tendría qué devolver.' });
+      s.push({ phase: 1, title: 'El servicio tiene que saber JDBC', focus: ['svc', 'f1', 'f2', 'f3'], show: ['f1', 'f2', 'f3'], hide: ['jdbc', 'mem', 'csv'],
+        state: Object.assign({ fuga: 'err', svc: 'err', f1: 'err', f2: 'err', f3: 'err' }, dim),
+        caption: 'Para usar ese contrato, VentaService escribe el SQL, recorre el ResultSet y captura SQLException. Es TiendaApp otra vez.' });
+      s.push({ phase: 1, title: 'La regla del contrato', focus: ['cnt'], show: ['cnt'], hide: ['jdbc', 'mem', 'csv'], text: { cnt: 'VentaService depende de java.sql' },
+        state: Object.assign({ fuga: 'err', svc: 'err', f1: 'err', f2: 'err', f3: 'err', cnt: 'err' }, dim),
+        caption: 'Un buen contrato habla en objetos del dominio (Producto, Optional, List) y en excepciones propias (DataAccessException), nunca en tipos de JDBC.' });
+    }
+    return s;
+  }
+
+  DK.player({ wide: true,
+    mount: document.getElementById('app'),
+    ariaLabel: 'La interfaz ProductoDao como una toma y sus implementaciones JDBC, en memoria y en CSV como enchufes intercambiables; un contrato con tipos de JDBC no encaja',
+    phases: ['El contrato', 'Enchufar'],
+    scene: function (svg) { return DK.canvas({ svg: svg, width: 760, height: 380, trail: 'step', items: items }); },
+    toggles: [{ key: 'impl', type: 'select', label: 'Implementación', options: MODES, value: 0, affectsPhase: 1 }],
+    build: build,
+    intro: { kicker: 'UN CONTRATO · TRES IMPLEMENTACIONES', title: 'El DAO como toma y enchufe',
+      text: 'Recorre la pieza, luego cambia la implementación del selector y mira qué le pasa a VentaService. Prueba al final el contrato con fugas.' },
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="100%" role="img" aria-labelledby="f2-ttl f2-dsc" font-family="ui-sans-serif, -apple-system, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif">
+  <title id="f2-ttl">Las piezas del DAO: todas las dependencias apuntan al contrato</title>
+  <desc id="f2-dsc">VentaService usa la interfaz ProductoDao. ProductoDaoJdbc y ProductoDaoMemoria la implementan. Main crea las piezas y decide cuál implementación se usa. La entidad Producto viaja entre las capas; PostgreSQL solo lo conoce ProductoDaoJdbc.</desc>
+  <defs>
+    <style>
+      svg { --bg:#FBFBFD; --surface:#FFFFFF; --ink:#161A26; --ink-2:#454C61; --ink-3:#79809A; --line:#D9DEE8; --indigo-s:#EEF1FF; --indigo-b:#A9B4F2; --indigo-t:#4453C9; --teal-s:#E3F6F3; --teal-b:#86D3CA; --teal-t:#0F8478; --amber-s:#FFF3DC; --amber-b:#F0C572; --amber-t:#A96C05; --rose-s:#FFEBEF; --rose-b:#F3A3B2; --rose-t:#C2354F; --violet-s:#F4EBFF; --violet-b:#C9A6EE; --violet-t:#7439B8; --green-s:#E8F6E3; --green-b:#9FD68D; --green-t:#3A8235; --slate-s:#EFF1F5; --slate-b:#C4CBD8; --slate-t:#556074; }
+      .card{stroke-width:1.5;} .cont{fill:none;stroke:var(--line);stroke-width:1.25;stroke-dasharray:6 5;}
+      .hero{stroke-width:2.5;filter:url(#lift);}
+      .title{fill:var(--ink);font-size:22px;font-weight:700;}
+      .sub{fill:var(--ink-3);font-size:13.5px;}
+      .h{font-size:12px;font-weight:700;letter-spacing:.08em;}
+      .nt{font-size:14px;font-weight:600;}
+      .nb{fill:var(--ink-2);font-size:11.5px;}
+      .lbl{fill:var(--ink-3);font-size:11px;font-weight:500;}
+      .mono{font-family:ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;}
+      .chip{fill:#FFFFFF;font-size:11px;font-weight:700;}
+      .foot{fill:var(--ink-3);font-size:11px;}
+      .ink{fill:var(--ink);} .ink2{fill:var(--ink-2);} .ink3{fill:var(--ink-3);}
+      .link{fill:none;stroke-width:1.75;}
+      .dash{stroke-dasharray:6 5;}
+      .n-indigo{fill:var(--indigo-s);stroke:var(--indigo-b);} .t-indigo{fill:var(--indigo-t);} .f-indigo{fill:var(--indigo-t);} .s-indigo{stroke:var(--indigo-t);} .a-indigo{marker-end:url(#ar-indigo);}
+      .n-teal{fill:var(--teal-s);stroke:var(--teal-b);} .t-teal{fill:var(--teal-t);} .f-teal{fill:var(--teal-t);} .s-teal{stroke:var(--teal-t);} .a-teal{marker-end:url(#ar-teal);}
+      .n-amber{fill:var(--amber-s);stroke:var(--amber-b);} .t-amber{fill:var(--amber-t);} .f-amber{fill:var(--amber-t);} .s-amber{stroke:var(--amber-t);} .a-amber{marker-end:url(#ar-amber);}
+      .n-rose{fill:var(--rose-s);stroke:var(--rose-b);} .t-rose{fill:var(--rose-t);} .f-rose{fill:var(--rose-t);} .s-rose{stroke:var(--rose-t);} .a-rose{marker-end:url(#ar-rose);}
+      .n-violet{fill:var(--violet-s);stroke:var(--violet-b);} .t-violet{fill:var(--violet-t);} .f-violet{fill:var(--violet-t);} .s-violet{stroke:var(--violet-t);} .a-violet{marker-end:url(#ar-violet);}
+      .n-green{fill:var(--green-s);stroke:var(--green-b);} .t-green{fill:var(--green-t);} .f-green{fill:var(--green-t);} .s-green{stroke:var(--green-t);} .a-green{marker-end:url(#ar-green);}
+      .n-slate{fill:var(--slate-s);stroke:var(--slate-b);} .t-slate{fill:var(--slate-t);} .f-slate{fill:var(--slate-t);} .s-slate{stroke:var(--slate-t);} .a-slate{marker-end:url(#ar-slate);}
+    </style>
+    <marker id="ar-indigo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--indigo-t)"/></marker>
+    <marker id="tri-indigo" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--indigo-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-teal" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--teal-t)"/></marker>
+    <marker id="tri-teal" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--teal-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--amber-t)"/></marker>
+    <marker id="tri-amber" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--amber-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-rose" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--rose-t)"/></marker>
+    <marker id="tri-rose" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--rose-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-violet" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--violet-t)"/></marker>
+    <marker id="tri-violet" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--violet-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--green-t)"/></marker>
+    <marker id="tri-green" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--green-t)" stroke-width="1.5"/></marker>
+    <marker id="ar-slate" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" markerUnits="strokeWidth" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 L2.4,5 Z" style="fill:var(--slate-t)"/></marker>
+    <marker id="tri-slate" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1,1 L11,6 L1,11 Z" style="fill:var(--bg);stroke:var(--slate-t)" stroke-width="1.5"/></marker>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#0B1020" flood-opacity="0.14"/></filter>
+  </defs>
+  <rect width="1200" height="660" rx="16" style="fill:var(--bg)"/>
+  <text class="title" x="48" y="60" data-fit="1104">Las piezas del DAO: todas las dependencias apuntan al contrato</text>
+  <text class="sub" x="48" y="86" data-fit="1104">El servicio usa la interfaz y cada implementación la cumple. Nadie fuera de dao/jdbc conoce el SQL.</text>
+  <rect class="card n-indigo" x="48" y="168" width="280" height="168" rx="12" />
+  <text class="h t-indigo" x="64" y="192" data-fit="248" >CLIENTE</text>
+  <text class="nt t-indigo mono" x="64" y="214" data-fit="248" >VentaService</text>
+  <text class="nb" x="64" y="236" data-fit="248" >Sabe: las reglas de la venta</text>
+  <text class="nb" x="64" y="254" data-fit="248" >No sabe: SQL, tablas ni JDBC</text>
+  <text class="nb" x="64" y="272" data-fit="248" ></text>
+  <text class="nb" x="64" y="290" data-fit="248" >productos.buscar(7)</text>
+  <text class="nb" x="64" y="308" data-fit="248" >productos.actualizar(p)</text>
+  <rect class="card hero n-indigo" x="432" y="136" width="336" height="232" rx="12" stroke-dasharray="7 5"/>
+  <text class="h t-indigo" x="456" y="164" >CONTRATO</text>
+  <text class="nt t-indigo mono" x="456" y="190" data-fit="288" >«interface» ProductoDao</text>
+  <text class="nb mono" x="456" y="226" data-fit="288" >Optional&lt;Producto&gt; buscar(long id)</text>
+  <text class="nb mono" x="456" y="250" data-fit="288" >List&lt;Producto&gt; listar()</text>
+  <text class="nb mono" x="456" y="274" data-fit="288" >void guardar(Producto p)</text>
+  <text class="nb mono" x="456" y="298" data-fit="288" >void actualizar(Producto p)</text>
+  <text class="lbl" x="456" y="340" data-fit="288" >Qué se puede pedir, no cómo se hace</text>
+  <rect class="card n-slate" x="872" y="112" width="280" height="128" rx="12" />
+  <text class="h t-slate" x="888" y="136" data-fit="248" >IMPLEMENTACIÓN</text>
+  <text class="nt t-slate mono" x="888" y="158" data-fit="248" >ProductoDaoMemoria</text>
+  <text class="nb" x="888" y="180" data-fit="248" >Un mapa en memoria</text>
+  <text class="nb" x="888" y="198" data-fit="248" >Para probar sin base de datos</text>
+  <rect class="card n-teal" x="872" y="272" width="280" height="128" rx="12" />
+  <text class="h t-teal" x="888" y="296" data-fit="248" >IMPLEMENTACIÓN</text>
+  <text class="nt t-teal mono" x="888" y="318" data-fit="248" >ProductoDaoJdbc</text>
+  <text class="nb" x="888" y="340" data-fit="248" >Sabe: SQL, ResultSet, DataSource</text>
+  <text class="nb" x="888" y="358" data-fit="248" >Recibe el DataSource al crearse</text>
+  <path class="card n-teal" d="M942,462 A70.0,14 0 0 1 1082,462 V518 A70.0,14 0 0 1 942,518 Z"/>
+  <path d="M942,462 A70.0,14 0 0 0 1082,462" fill="none" style="stroke:var(--teal-b)" stroke-width="1.5"/>
+  <text class="nt t-teal" x="1012.0" y="484.0" text-anchor="middle" data-fit="124" dy="0.35em">PostgreSQL</text>
+  <text class="nb" x="1012.0" y="504.0" text-anchor="middle" data-fit="124" dy="0.35em">tabla producto</text>
+  <path class="link s-teal" d="M1012,400 V436" style="marker-end:url(#ar-teal)"/>
+  <path class="link s-indigo" d="M328,252 H420" style="marker-end:url(#ar-indigo)"/>
+  <rect x="358" y="225" width="32" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-indigo" x="374" y="234" text-anchor="middle" data-fit="28" dy="0.35em">usa</text>
+  <path class="link s-slate dash" d="M872,176 H781" style="marker-end:url(#tri-slate)"/>
+  <path class="link s-teal dash" d="M872,336 H781" style="marker-end:url(#tri-teal)"/>
+  <rect x="786" y="151" width="75" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-slate" x="824" y="160" text-anchor="middle" data-fit="71" dy="0.35em">implementa</text>
+  <rect x="786" y="311" width="75" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl t-teal" x="824" y="320" text-anchor="middle" data-fit="71" dy="0.35em">implementa</text>
+  <rect class="card n-slate" x="48" y="440" width="280" height="136" rx="12" />
+  <text class="h t-slate" x="64" y="464" data-fit="248" >COMPOSICIÓN</text>
+  <text class="nt t-slate mono" x="64" y="486" data-fit="248" >Main</text>
+  <text class="nb" x="64" y="508" data-fit="248" >new ProductoDaoJdbc(dataSource)</text>
+  <text class="nb" x="64" y="526" data-fit="248" >new VentaService(productos, …)</text>
+  <text class="nb" x="64" y="544" data-fit="248" >Elige la implementación</text>
+  <path class="link s-slate dash" d="M188,440 V348" style="marker-end:url(#ar-slate)"/>
+  <rect x="169" y="391" width="38" height="18" rx="4" style="fill:var(--bg)"/>
+  <text class="lbl" x="188" y="400" text-anchor="middle" data-fit="34" dy="0.35em">crea</text>
+  <rect class="card n-amber" x="432" y="448" width="336" height="104" rx="12" />
+  <text class="h t-amber" x="456" y="476" >ENTIDAD QUE VIAJA</text>
+  <text class="nb mono" x="456" y="504" data-fit="296" font-weight="700">Producto(7, &quot;Camiseta…&quot;, 45000.00, 5)</text>
+  <text class="nb" x="456" y="528" data-fit="296" >El servicio recibe objetos, nunca un ResultSet</text>
+  <path class="link s-amber dash" d="M600,368 V440" style="marker-end:url(#ar-amber)"/>
+  <text class="foot" x="48" y="628" data-fit="1104" >Las dos flechas «implementa» y la flecha «usa» llegan a la interfaz: el servicio no cambia si se cambia la implementación.</text>
+</svg>
